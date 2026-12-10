@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido y sin cobertura. Cambia la versión al actualizar.
-const V = "lacompra-v2";
+const V = "lacompra-v3";
 const SHELL = ["./", "index.html", "config.js", "precios.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

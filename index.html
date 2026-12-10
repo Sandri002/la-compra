@@ -62,7 +62,7 @@ main{flex:1;padding:calc(env(safe-area-inset-top) + 18px) 20px 110px}
 .other{font-size:10.5px;color:var(--muted)}
 .empty{text-align:center;color:var(--muted);font-size:14px;padding:30px 10px}
 .empty b{display:block;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:19px;color:var(--text);margin-bottom:4px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 0 calc(env(safe-area-inset-bottom) + 10px)}
+nav{position:fixed;z-index:10;bottom:0;left:0;right:0;display:flex;justify-content:center;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 0 calc(env(safe-area-inset-bottom) + 10px)}
 nav div{display:flex;justify-content:space-around;width:100%;max-width:520px}
 nav button{background:none;border:none;font-size:11px;color:var(--muted);text-align:center;cursor:pointer;width:80px}
 nav button.on{color:var(--green);font-weight:600}
@@ -117,7 +117,7 @@ nav svg{display:block;margin:0 auto 3px;width:22px;height:22px}
 .seg button{flex:1;padding:11px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:13px;cursor:pointer}
 .seg button.on{border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:600}
 .row2{display:flex;gap:8px}.row2>*{flex:1}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 86px);transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;font-size:13px;padding:10px 16px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90%;text-align:center}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%) translateY(-20px);background:var(--text);color:#fff;font-size:13px;padding:10px 16px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90%;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .badge{display:inline-block;font-size:11px;padding:3px 8px;border-radius:8px;background:#F6EBDA;color:var(--warn);margin-bottom:12px}
 /* onboarding */
@@ -140,6 +140,9 @@ nav svg{display:block;margin:0 auto 3px;width:22px;height:22px}
 const STORES=["Mercadona","Lidl"];
 const COLORS=["#1F4A3A","#C07A5A","#7C8F6A","#8C7BA8","#C9A54E","#4F7A99"];
 const STORE_COLOR={Mercadona:"var(--merc)",Lidl:"var(--lidl)",Otro:"var(--otro)"};
+const EXTRA_COLORS=["#B07D4F","#7C8F6A","#8C7BA8","#4F7A99","#B5656B","#9A8C4E"];
+const storeColor=s=>STORE_COLOR[s]||EXTRA_COLORS[[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%EXTRA_COLORS.length];
+const shortStore=s=>s==="Mercadona"?"Merc.":s;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const eur=n=>n==null?"–":n.toFixed(2).replace(".",",")+" €";
@@ -203,11 +206,11 @@ function baseQty(it){
   return{t:"ud",n:q,generic:u==="ud"};
 }
 // Cantidad equivalente en la unidad T (o null si no se puede convertir)
-function qtyIn(it,T,ref,forRef){
+function qtyIn(it,T,ref){
   const b=baseQty(it);
   if(!b) return ref&&ref.unit===T?ref.def:(T==="ud"?1:null);
   if(b.t===T){
-    if(T==="ud"&&forRef&&ref&&ref.pack&&(b.generic||b.dozen)) return Math.max(1,Math.ceil(b.n/ref.pack));
+    if(T==="ud"&&ref&&ref.pack&&(b.generic||b.dozen)) return Math.max(1,Math.ceil(b.n/ref.pack));
     return b.n;
   }
   if(T==="ud") return 1;
@@ -215,22 +218,32 @@ function qtyIn(it,T,ref,forRef){
   return null;
 }
 // Precio estimado de un producto en un súper → {v, src} o null
+// Firma de cantidad para recordar el precio exacto pagado: "=1 kg", "=6 ud", "=" (sin cantidad)
+const exactSig=it=>"="+(it.qty==null?"":num(it.qty)+" "+(it.unit||"ud"));
 function estimate(it,store){
   const ref=findRef(it.name), key=ref?ref.key:stem(it.name);
-  const learned=S.prices.filter(p=>p.product_key===key&&p.store===store);
+  const all=S.prices.filter(p=>p.product_key===key&&p.store===store);
+  const ex=all.find(p=>p.unit===exactSig(it));
+  if(ex) return {v:+ex.value,src:"real",exact:true};
+  const learned=all.filter(p=>!String(p.unit).startsWith("="));
   const b=baseQty(it);
   const order=[];
   if(b) order.push(...learned.filter(p=>p.unit===b.t));
   else if(ref) order.push(...learned.filter(p=>p.unit===ref.unit));
-  for(const p of order){const q=qtyIn(it,p.unit,ref,false); if(q!=null) return {v:p.value*q,src:"real"}}
-  if(ref&&ref.price[store]!=null){const q=qtyIn(it,ref.unit,ref,true); if(q!=null) return {v:ref.price[store]*q,src:"ref"}}
-  for(const p of learned){const q=qtyIn(it,p.unit,ref,false); if(q!=null) return {v:p.value*q,src:"real"}}
+  for(const p of order){const q=qtyIn(it,p.unit,ref); if(q!=null) return {v:p.value*q,src:"real"}}
+  if(ref&&ref.price[store]!=null){const q=qtyIn(it,ref.unit,ref); if(q!=null) return {v:ref.price[store]*q,src:"ref"}}
+  for(const p of learned){const q=qtyIn(it,p.unit,ref); if(q!=null) return {v:p.value*q,src:"real"}}
   return null;
 }
+// Súper extra (además de Mercadona y Lidl) donde se ha comprado este producto
+function extraStoresFor(it){const key=productKey(it.name);return [...new Set(S.prices.filter(p=>p.product_key===key&&!STORES.includes(p.store)&&p.store!=="Otro").map(p=>p.store))]}
+// Todos los súper usados alguna vez
+function knownStores(){const set=new Set();S.prices.forEach(p=>set.add(p.store));S.purchases.forEach(p=>p.store&&set.add(p.store));S.monthly.forEach(m=>set.add(m.store));
+  return [...set].filter(x=>x&&!STORES.includes(x)&&x!=="Otro").sort()}
 // Precio unitario a guardar a partir de un precio pagado
 function unitPriceFrom(it,price){
   const ref=findRef(it.name), b=baseQty(it);
-  if(b) return {unit:b.t,value:price/(b.n||1)};
+  if(b){const q=qtyIn(it,b.t,ref);return {unit:b.t,value:price/(q||1)}}
   if(ref) return {unit:ref.unit,value:price/(ref.def||1)};
   return {unit:"ud",value:price};
 }
@@ -361,14 +374,16 @@ function renderLista(){
   const rows=S.items.map(it=>{
     const e={};STORES.forEach(s=>{e[s]=estimate(it,s);e[s]?tot[s]+=e[s].v:miss[s]++});
     const ref=findRef(it.name);
-    const known=STORES.filter(s=>e[s]);
+    extraStoresFor(it).forEach(s=>{e[s]=estimate(it,s)});
+    const known=Object.keys(e).filter(s=>e[s]);
     let best="";
     if(!known.length) best=`<div class="other">Sin precio aún</div>`;
     else{
       const win=known.reduce((a,b)=>e[b].v<e[a].v?b:a);
-      const oth=STORES.find(s=>s!==win);
-      best=`<span class="tag ${win}">${win}</span><div class="price">${eur(e[win].v)}</div>
-        <div class="other">${e[oth]?(oth==="Mercadona"?"Merc. ":"Lidl ")+eur(e[oth].v):(oth==="Mercadona"?"Merc.":"Lidl")+" sin precio"}</div>`;
+      const oth=Object.keys(e).filter(s=>s!==win).map(s=>e[s]?shortStore(s)+" "+eur(e[s].v):shortStore(s)+" sin precio");
+      const tagStyle=STORES.includes(win)?"":`style="background:#F1ECE4;color:${storeColor(win)}"`;
+      best=`<span class="tag ${STORES.includes(win)?win:""}" ${tagStyle}>${esc(win)}</span><div class="price">${eur(e[win].v)}</div>
+        <div class="other">${oth.map(esc).join(" · ")}</div>`;
     }
     const meta=ref?ref.desc:"Producto nuevo · apunta el precio al comprarlo";
     return `<div class="swipe"><button class="del" data-del="${it.id}">Eliminar</button><div class="item" data-id="${it.id}">
@@ -425,8 +440,9 @@ function monthsData(){
 }
 function splitHtml(r){
   const seg=Object.entries(r.by).filter(([,v])=>v>0);
-  return `<div class="bar">${seg.map(([s,v])=>`<div style="width:${v/r.total*100}%;background:${STORE_COLOR[s]}"></div>`).join("")}</div>
-    <div class="split">${["Mercadona","Lidl","Otro"].filter(s=>r.by[s]>0||s!=="Otro").map(s=>`<span><span class="dot" style="background:${STORE_COLOR[s]}"></span> ${s} ${eur(r.by[s]||0)}${r.total>0&&r.by[s]>0?` <span style="opacity:.7">(${Math.round(r.by[s]/r.total*100)}%)</span>`:""}</span>`).join("")}</div>
+  const names=[...STORES,...Object.keys(r.by).filter(s=>!STORES.includes(s)&&r.by[s]>0).sort((a,b)=>r.by[b]-r.by[a])];
+  return `<div class="bar">${seg.map(([s,v])=>`<div style="width:${v/r.total*100}%;background:${storeColor(s)}"></div>`).join("")}</div>
+    <div class="split">${names.map(s=>`<span><span class="dot" style="background:${storeColor(s)}"></span> ${esc(s)} ${eur(r.by[s]||0)}${r.total>0&&r.by[s]>0?` <span style="opacity:.7">(${Math.round(r.by[s]/r.total*100)}%)</span>`:""}</span>`).join("")}</div>
     ${r.unpriced?`<div class="hint" style="margin-top:8px;color:var(--warn)">${r.unpriced} compra${r.unpriced>1?"s":""} sin precio no cuenta${r.unpriced>1?"n":""}</div>`:""}`;
 }
 function renderMeses(){
@@ -552,28 +568,36 @@ function closeSheet(){$("#sheet").classList.remove("open")}
 
 function priceSheet(pid,fresh){
   const p=S.purchases.find(x=>x.id===pid);if(!p)return;
-  let store=p.store||"Mercadona";
-  const est=s=>{const e=estimate(p,s==="Otro"?"Mercadona":s);return e?e.v:null};
+  const extras=knownStores();
+  let store=p.store||"Mercadona",other="";
+  if(!STORES.includes(store)&&!extras.includes(store)){other=store==="Otro"?"":store;store="Otro"}
+  const est=s=>{const e=estimate(p,s==="Otro"?(other||"Mercadona"):s);return e?e.v:null};
   const draw=()=>{
     const e=est(store);
     openSheet(`<h3>${esc(cap(p.name))}${p.qty!=null?` · ${esc(qtyLabel(p))}`:""}</h3>
       <p>${fresh?"Pasa al historial. ":""}El precio es opcional: puedes apuntarlo ahora o más tarde.</p>
       <label>¿Dónde lo has comprado?</label>
-      <div class="seg">${["Mercadona","Lidl","Otro"].map(s=>`<button data-s="${s}" class="${s===store?"on":""}">${s}</button>`).join("")}</div>
+      <div class="seg" style="flex-wrap:wrap">${[...STORES,...extras,"Otro"].map(s=>`<button data-s="${esc(s)}" class="${s===store?"on":""}" style="flex:1 0 28%">${s==="Otro"?"Otro…":esc(s)}</button>`).join("")}</div>
+      ${store==="Otro"?`<label>¿Qué supermercado?</label><input id="pOther" placeholder="Ej. Eroski, Dia, Carrefour…" value="${esc(other)}" autocapitalize="words" maxlength="25">`:""}
       <label>Precio pagado (total)</label>
       <input id="pPrice" inputmode="decimal" placeholder="${e!=null?"≈ "+eur(e):"0,00 €"}" value="${p.price!=null?String(p.price).replace(".",","):""}">
       <div class="row2"><button class="ghost" id="pLater">${fresh?"Ahora no":"Cancelar"}</button><button class="btn" id="pSave">Guardar</button></div>
       ${!fresh?`<button class="link danger" id="pUndo" style="margin-top:14px">Devolver a la lista</button>`:""}`);
-    document.querySelectorAll("#panel [data-s]").forEach(b=>b.onclick=()=>{const v=$("#pPrice").value;store=b.dataset.s;draw();$("#pPrice").value=v});
+    document.querySelectorAll("#panel [data-s]").forEach(b=>b.onclick=()=>{const v=$("#pPrice").value;if($("#pOther"))other=$("#pOther").value.trim();store=b.dataset.s;draw();$("#pPrice").value=v;if(store==="Otro")$("#pOther").focus()});
     $("#pLater").onclick=closeSheet;
     $("#pSave").onclick=async()=>{
       const raw=$("#pPrice").value.replace("€","").replace(",",".").trim();
       const price=raw===""?null:+raw;
       if(raw!==""&&!(price>=0))return toast("Precio no válido");
+      let st=store;
+      if(st==="Otro"){const o=($("#pOther").value||"").trim();if(o){
+        st=extras.find(x=>norm(x)===norm(o))||[...STORES].find(x=>norm(x)===norm(o))||o.replace(/\s+/g," ").replace(/(^|\s)\S/g,c=>c.toUpperCase())}}
       try{
-        await DB.updatePurchase(p.id,{store,price});
-        if(price!=null&&price>0&&store!=="Otro"){const u=unitPriceFrom(p,price);await DB.setPrice(productKey(p.name),store,u.unit,u.value)}
-        closeSheet();render();if(price!=null)toast("Precio guardado · la app lo usará la próxima vez");
+        await DB.updatePurchase(p.id,{store:st,price});
+        if(price!=null&&price>0&&st!=="Otro"){const key=productKey(p.name),u=unitPriceFrom(p,price);
+          await DB.setPrice(key,st,u.unit,u.value);
+          await DB.setPrice(key,st,exactSig(p),price);}
+        closeSheet();render();if(price!=null)toast(st==="Otro"?"Guardado · escribe el súper para que se compare":"Precio guardado · la próxima vez te lo daré exacto");
       }catch(e){toast("Error: "+e.message)}
     };
     const u=$("#pUndo");if(u)u.onclick=async()=>{try{await DB.deletePurchase(p.id);await DB.addItem({name:p.name,qty:p.qty,unit:p.unit});closeSheet();render();toast("Devuelto a la lista")}catch(e){toast("Error: "+e.message)}};
@@ -584,7 +608,7 @@ function priceSheet(pid,fresh){
 function editItem(id){
   const it=S.items.find(i=>i.id===id);if(!it)return;
   const ref=findRef(it.name);
-  const lines=STORES.map(s=>{const e=estimate(it,s);return `<div class="field">${s}<span>${e?eur(e.v)+` <span class="hint">${e.src==="real"?"· precio real":"· orientativo"}</span>`:'<span class="hint">sin precio</span>'}</span></div>`}).join("");
+  const lines=[...STORES,...extraStoresFor(it)].map(s=>{const e=estimate(it,s);return `<div class="field">${esc(s)}<span>${e?eur(e.v)+` <span class="hint">${e.exact?"· lo que pagasteis":e.src==="real"?"· según lo pagado":"· orientativo"}</span>`:'<span class="hint">sin precio</span>'}</span></div>`}).join("");
   openSheet(`<h3>Editar producto</h3><p>${esc(ref?ref.desc:"Producto sin precio de referencia")}</p>
     <label>Producto</label><input id="eName" value="${esc(it.name)}">
     <label>Cantidad (ej. 1 kg, 500 g, 6 uds, 2 L)</label><input id="eQty" value="${esc(qtyLabel(it))}" placeholder="opcional">
