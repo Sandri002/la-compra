@@ -74,9 +74,20 @@ nav svg{display:block;margin:0 auto 3px;width:22px;height:22px}
 .split{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--muted)}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
 .link{background:none;border:none;font-size:12px;color:var(--green);margin-top:10px;font-weight:500;cursor:pointer;padding:0}
-.past{margin-top:10px;border-top:1px solid var(--line)}
-.past div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
-.past small{display:block;font-size:11px;color:var(--muted)}
+.swipe{position:relative;margin-bottom:8px;border-radius:16px;overflow:hidden}
+.swipe .item{margin:0;position:relative;z-index:1;transition:transform .2s ease;touch-action:pan-y}
+.swipe .del{position:absolute;right:0;top:0;bottom:0;width:100%;padding-left:calc(100% - 92px);text-align:center;border:none;background:#C4584A;color:#fff;font-weight:600;font-size:13px;cursor:pointer}
+.xbtn{background:none;border:none;color:#C9C3BA;font-size:20px;line-height:1;padding:4px 0 4px 4px;cursor:pointer;flex-shrink:0}
+.back{background:none;border:none;color:var(--green);font-size:14px;font-weight:500;cursor:pointer;padding:0;margin-bottom:6px}
+.mcard{cursor:default}
+.mhead{display:flex;justify-content:space-between;align-items:baseline}
+.mhead h4{margin:0}
+.mhead b{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:24px;color:var(--green)}
+.delta{font-size:11.5px;margin:2px 0 10px;color:var(--muted)}
+.delta.up{color:#A2483B}.delta.down{color:var(--merc)}
+.month{cursor:pointer}
+.toast.act{pointer-events:auto;cursor:pointer}
+.toast u{margin-left:10px;color:#F1D3A0;text-decoration:none;font-weight:600}
 .day{font-family:Fraunces,Georgia,serif;font-size:17px;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
 .day span{font-family:Inter,sans-serif;font-size:12px;color:var(--muted)}
 .hrow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:11px 13px;margin-bottom:7px;font-size:14px;cursor:pointer}
@@ -138,7 +149,9 @@ const uuid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Mat
 const monthKey=d=>{d=new Date(d);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
 const MONTHS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const monthName=k=>{const [y,m]=k.split("-");return cap(MONTHS[+m-1])+" "+y};
-function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2600)}
+function toast(t,undo){const e=$("#toast");e.textContent=t;e.onclick=null;e.classList.toggle("act",!!undo);
+  if(undo){const u=document.createElement("u");u.textContent="Deshacer";e.appendChild(u);e.onclick=()=>{e.classList.remove("show","act");e.onclick=null;undo()}}
+  e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>{e.classList.remove("show","act");e.onclick=null},undo?4500:2600)}
 
 /* ============ Productos y cantidades ============ */
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9ñ ]/g," ").replace(/\s+/g," ").trim();
@@ -235,7 +248,7 @@ const Local={
   async load(){},
   async create(name,color,cp){S.me={name,color};S.list={id:"LOCAL",postal_code:cp||"22500"};S.members=[{name,color,user_id:uid}];this.save()},
   async join(){throw new Error("Para compartir la lista hay que configurar Supabase (mira la guía).")},
-  async addItem(p){S.items.push({id:uuid(),...p,added_by:uid,created_at:new Date().toISOString()});this.save()},
+  async addItem(p){S.items.push({id:uuid(),...p,added_by:uid,created_at:p.created_at||new Date().toISOString()});this.save()},
   async updateItem(id,p){Object.assign(S.items.find(i=>i.id===id),p);this.save()},
   async deleteItem(id){S.items=S.items.filter(i=>i.id!==id);this.save()},
   async buy(it){const p={id:uuid(),name:it.name,qty:it.qty,unit:it.unit,bought_by:uid,buyer_name:S.me.name,buyer_color:S.me.color,store:null,price:null,bought_at:new Date().toISOString()};
@@ -311,7 +324,7 @@ const Remote={
 const DB=REMOTE?Remote:Local;
 
 /* ============ Vistas ============ */
-let view="lista",showPast=false,selColor=COLORS[0];
+let view="lista",selColor=COLORS[0];
 const ICONS={
   lista:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>',
   historial:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -325,17 +338,19 @@ function render(){
     root.innerHTML=`<div class="app"><main>
       <section class="view" id="v-lista"></section>
       <section class="view" id="v-historial"></section>
-      <section class="view" id="v-ajustes"></section></main>
+      <section class="view" id="v-ajustes"></section>
+      <section class="view" id="v-meses"></section></main>
       <nav><div>${["lista","historial","ajustes"].map(v=>`<button data-v="${v}">${ICONS[v]}${cap(v)}</button>`).join("")}</div></nav></div>
       <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>`;
     root.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();scrollTo(0,0)});
     $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
   }
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(view==="meses"?"historial":view)));
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+view));
   if(view==="lista")renderLista();
   if(view==="historial")renderHistorial();
   if(view==="ajustes")renderAjustes();
+  if(view==="meses")renderMeses();
 }
 
 function renderLista(){
@@ -356,11 +371,12 @@ function renderLista(){
         <div class="other">${e[oth]?(oth==="Mercadona"?"Merc. ":"Lidl ")+eur(e[oth].v):(oth==="Mercadona"?"Merc.":"Lidl")+" sin precio"}</div>`;
     }
     const meta=ref?ref.desc:"Producto nuevo · apunta el precio al comprarlo";
-    return `<div class="item" data-id="${it.id}">
+    return `<div class="swipe"><button class="del" data-del="${it.id}">Eliminar</button><div class="item" data-id="${it.id}">
       <button class="check" aria-label="Marcar comprado" data-buy="${it.id}"></button>
       <div class="info" data-edit="${it.id}"><div class="name">${esc(cap(it.name))}${it.qty!=null?` <span class="q">· ${esc(qtyLabel(it))}</span>`:""}</div>
       <div class="meta">${esc(meta)}</div></div>
-      <div class="best">${best}</div></div>`;
+      <div class="best">${best}</div>
+      <button class="xbtn" data-del="${it.id}" aria-label="Eliminar">×</button></div></div>`;
   }).join("");
   let hero="";
   if(S.items.length){
@@ -385,6 +401,8 @@ function renderLista(){
   el.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>addItem(b.dataset.quick));
   el.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buy(b.dataset.buy));
   el.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editItem(b.dataset.edit));
+  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=e=>{e.stopPropagation();removeItem(b.dataset.del)});
+  el.querySelectorAll(".swipe .item").forEach(enableSwipe);
   el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{view=b.dataset.go;render()});
 }
 
@@ -396,19 +414,39 @@ function frequent(){
   return list.filter(x=>!inList.has(stem(x))).slice(0,8);
 }
 
+// Gasto por mes (calendario): totales archivados + compras de los últimos 5 días
+function monthsData(){
+  const M={};const get=k=>M[k]=M[k]||{by:{Mercadona:0,Lidl:0,Otro:0},unpriced:0,total:0};
+  S.monthly.forEach(m=>{const r=get(m.month);r.by[m.store]=(r.by[m.store]||0)+ +m.amount;r.unpriced+=+m.unpriced||0});
+  S.purchases.forEach(p=>{const r=get(monthKey(p.bought_at)),st=p.store||"Otro";if(p.price!=null)r.by[st]=(r.by[st]||0)+ +p.price;else r.unpriced++});
+  get(monthKey(new Date()));
+  Object.values(M).forEach(r=>r.total=Object.values(r.by).reduce((a,b)=>a+b,0));
+  return M;
+}
+function splitHtml(r){
+  const seg=Object.entries(r.by).filter(([,v])=>v>0);
+  return `<div class="bar">${seg.map(([s,v])=>`<div style="width:${v/r.total*100}%;background:${STORE_COLOR[s]}"></div>`).join("")}</div>
+    <div class="split">${["Mercadona","Lidl","Otro"].filter(s=>r.by[s]>0||s!=="Otro").map(s=>`<span><span class="dot" style="background:${STORE_COLOR[s]}"></span> ${s} ${eur(r.by[s]||0)}${r.total>0&&r.by[s]>0?` <span style="opacity:.7">(${Math.round(r.by[s]/r.total*100)}%)</span>`:""}</span>`).join("")}</div>
+    ${r.unpriced?`<div class="hint" style="margin-top:8px;color:var(--warn)">${r.unpriced} compra${r.unpriced>1?"s":""} sin precio no cuenta${r.unpriced>1?"n":""}</div>`:""}`;
+}
+function renderMeses(){
+  const el=$("#v-meses"),M=monthsData(),keys=Object.keys(M).sort().reverse();
+  const cur=monthKey(new Date()),withData=keys.filter(k=>k!==cur&&M[k].total>0);
+  const avg=withData.length?withData.reduce((a,k)=>a+M[k].total,0)/withData.length:0;
+  el.innerHTML=`<button class="back" id="backH">‹ Historial</button>
+    <div class="top"><div><small>Resumen</small><h2>Gasto por meses</h2></div></div>
+    ${withData.length?`<div class="card"><small class="hint">Media mensual (meses completos)</small><b class="big" style="display:block;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:26px;color:var(--green)">${eur(avg)}</b></div>`:""}
+    ${keys.map((k,i)=>{const r=M[k],prev=M[keys[i+1]];
+      let d="";if(k===cur)d=`<div class="delta">Mes en curso${prev&&prev.total>0?" · "+MONTHS[+keys[i+1].split("-")[1]-1]+" fue "+eur(prev.total):""}</div>`;else if(prev&&prev.total>0&&r.total>0){const pc=Math.round((r.total-prev.total)/prev.total*100);
+        d=`<div class="delta ${pc>0?"up":pc<0?"down":""}">${pc>0?"▲ "+pc+"% más":pc<0?"▼ "+(-pc)+"% menos":"Igual"} que ${MONTHS[+keys[i+1].split("-")[1]-1]}</div>`}
+      else d=`<div class="delta">&nbsp;</div>`;
+      return `<div class="card mcard"><div class="mhead"><h4>${monthName(k)}</h4><b>${eur(r.total)}</b></div>${d}${splitHtml(r)}</div>`}).join("")}
+    <p class="hint" style="text-align:center;margin-top:6px">El detalle de cada compra se borra a los 5 días; los totales de cada mes se guardan siempre.</p>`;
+  $("#backH").onclick=()=>{view="historial";render();scrollTo(0,0)};
+}
+
 function renderHistorial(){
-  const el=$("#v-historial"),cur=monthKey(new Date());
-  const by={Mercadona:0,Lidl:0,Otro:0};let unpriced=0;
-  S.monthly.filter(m=>m.month===cur).forEach(m=>{by[m.store]=(by[m.store]||0)+ +m.amount;unpriced+=m.unpriced});
-  S.purchases.filter(p=>monthKey(p.bought_at)===cur).forEach(p=>{const st=p.store||"Otro";if(p.price!=null)by[st]=(by[st]||0)+ +p.price;else unpriced++});
-  const total=Object.values(by).reduce((a,b)=>a+b,0);
-  const seg=Object.entries(by).filter(([,v])=>v>0);
-  // meses anteriores
-  const pm={};S.monthly.filter(m=>m.month!==cur).forEach(m=>{(pm[m.month]=pm[m.month]||{})[m.store]=((pm[m.month]||{})[m.store]||0)+ +m.amount});
-  S.purchases.filter(p=>monthKey(p.bought_at)!==cur&&p.price!=null).forEach(p=>{const k=monthKey(p.bought_at),st=p.store||"Otro";(pm[k]=pm[k]||{})[st]=(pm[k][st]||0)+ +p.price});
-  const pastKeys=Object.keys(pm).sort().reverse();
-  const pastHtml=pastKeys.map(k=>{const v=pm[k],t=Object.values(v).reduce((a,b)=>a+b,0);
-    return `<div><span>${monthName(k)}<small>${Object.entries(v).filter(([,x])=>x>0).map(([s,x])=>s+" "+eur(x)).join(" · ")}</small></span><b>${eur(t)}</b></div>`}).join("");
+  const el=$("#v-historial"),cur=monthKey(new Date()),r=monthsData()[cur];
   // últimos 5 días agrupados
   const days={};const lim=Date.now()-5*864e5;
   S.purchases.filter(p=>new Date(p.bought_at).getTime()>=lim).sort((a,b)=>new Date(b.bought_at)-new Date(a.bought_at))
@@ -424,15 +462,13 @@ function renderHistorial(){
       <div class="p ${p.price==null?"none":""}">${p.price!=null?eur(+p.price):"+ apuntar precio"}</div></div>`).join("");
   }).join("");
   el.innerHTML=`<div class="top"><div><small>Últimos 5 días</small><h2>Historial</h2></div></div>
-    <div class="card month"><small class="hint">Gasto de ${MONTHS[new Date().getMonth()]}</small>
-      <b class="big">${eur(total)}</b>
-      <div class="bar">${seg.map(([s,v])=>`<div style="width:${v/total*100}%;background:${STORE_COLOR[s]}"></div>`).join("")}</div>
-      <div class="split">${["Mercadona","Lidl","Otro"].filter(s=>by[s]>0||s!=="Otro").map(s=>`<span><span class="dot" style="background:${STORE_COLOR[s]}"></span> ${s} ${eur(by[s]||0)}</span>`).join("")}</div>
-      ${unpriced?`<div class="hint" style="margin-top:8px;color:var(--warn)">${unpriced} compra${unpriced>1?"s":""} sin precio no cuenta${unpriced>1?"n":""}</div>`:""}
-      ${pastKeys.length?`<button class="link" id="pastBtn">${showPast?"Ocultar meses anteriores":"Ver meses anteriores →"}</button>${showPast?`<div class="past">${pastHtml}</div>`:""}`:""}
+    <div class="card month" id="monthCard"><small class="hint">Gasto de ${MONTHS[new Date().getMonth()]} (mes en curso)</small>
+      <b class="big">${eur(r.total)}</b>
+      ${splitHtml(r)}
+      <div class="link">Ver resumen de todos los meses →</div>
     </div>
     ${daysHtml||`<div class="empty"><b>Sin compras recientes</b>Lo que marquéis como comprado aparecerá aquí durante 5 días.</div>`}`;
-  const pb=$("#pastBtn");if(pb)pb.onclick=()=>{showPast=!showPast;renderHistorial()};
+  $("#monthCard").onclick=()=>{view="meses";render();scrollTo(0,0)};
   el.querySelectorAll("[data-p]").forEach(r=>r.onclick=()=>priceSheet(r.dataset.p));
 }
 
@@ -494,6 +530,23 @@ async function buy(id){
   const row=document.querySelector(`.item[data-id="${id}"]`);if(row){row.style.transition=".2s";row.style.opacity=".3"}
   try{const p=await DB.buy(it);render();priceSheet(p.id,true)}catch(e){toast("Error: "+e.message);render()}
 }
+async function removeItem(id){
+  const it=S.items.find(i=>i.id===id);if(!it)return;
+  const copy={name:it.name,qty:it.qty,unit:it.unit,created_at:it.created_at};
+  try{await DB.deleteItem(id);closeSheet();render();
+    toast(`${cap(it.name)} eliminado`,async()=>{await DB.addItem(copy);S.items.sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));render()})}
+  catch(e){toast("No se pudo eliminar: "+e.message)}
+}
+function enableSwipe(row){
+  let x0=null,y0=0,dx=0,open=false,drag=false;
+  const set=v=>{row.style.transform=v?`translateX(${v}px)`:""};
+  row.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;dx=0;drag=false;row.style.transition="none"},{passive:true});
+  row.addEventListener("touchmove",e=>{if(x0==null)return;const t=e.touches[0];const mx=t.clientX-x0,my=t.clientY-y0;
+    if(!drag&&Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my))drag=true;
+    if(drag){dx=Math.min(0,(open?-92:0)+mx);set(Math.max(dx,-140))}},{passive:true});
+  row.addEventListener("touchend",()=>{row.style.transition="";if(drag){open=dx<-50;set(open?-92:0)}x0=null});
+  row.addEventListener("click",e=>{if(open){e.stopPropagation();e.preventDefault();open=false;set(0)}},true);
+}
 function openSheet(html){$("#panel").innerHTML=html;$("#sheet").classList.add("open")}
 function closeSheet(){$("#sheet").classList.remove("open")}
 
@@ -537,7 +590,7 @@ function editItem(id){
     <label>Cantidad (ej. 1 kg, 500 g, 6 uds, 2 L)</label><input id="eQty" value="${esc(qtyLabel(it))}" placeholder="opcional">
     <div style="margin:-4px 0 14px">${lines}</div>
     <div class="row2"><button class="ghost danger" id="eDel">Eliminar</button><button class="btn" id="eSave">Guardar</button></div>`);
-  $("#eDel").onclick=async()=>{await DB.deleteItem(id);closeSheet();render()};
+  $("#eDel").onclick=()=>removeItem(id);
   $("#eSave").onclick=async()=>{
     const name=$("#eName").value.trim().toLowerCase()||it.name,q=$("#eQty").value.trim();
     let qty=null,unit=null;if(q){const p=parseInput("x "+q);if(p.qty!=null){qty=p.qty;unit=p.unit}}
