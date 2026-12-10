@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F1EB">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="La compra">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<title>La compra</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F1EB; --card:#FFFFFF; --green:#1F4A3A; --green-soft:#E8EFEA;
+  --text:#1E2622; --muted:#8C918D; --line:#ECE7E0;
+  --merc:#2F6B4F; --merc-soft:#E5EFE9; --lidl:#3B5B8C; --lidl-soft:#E6ECF5;
+  --otro:#A89F92; --warn:#B9853B;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+button,input{font:inherit;color:inherit}
+.app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+main{flex:1;padding:calc(env(safe-area-inset-top) + 18px) 20px 110px}
+.view{display:none}.view.on{display:block}
+.top{display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px}
+.top small{color:var(--muted);font-size:13px}
+.top h2{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:26px}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:14px;border:none}
+.hero{background:var(--green);color:#fff;border-radius:22px;padding:18px;margin-bottom:16px}
+.hero small{opacity:.7;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
+.hero h3{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:23px;margin:4px 0 12px}
+.totals{display:flex;gap:10px}
+.tot{flex:1;background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
+.tot.win{background:#fff;color:var(--green)}
+.tot span{font-size:12px;opacity:.8;display:block}
+.tot b{font-size:17px;font-weight:600}
+.tot em{font-style:normal;font-size:11px;display:block;margin-top:2px;color:#F1D3A0}
+.tot.win em{color:var(--warn)}
+.hero .save{font-size:12px;opacity:.75;margin-top:10px}
+.add{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 10px 10px 14px;margin-bottom:12px;border:1px solid var(--line)}
+.add input{flex:1;border:none;outline:none;font-size:16px;background:transparent;min-width:0}
+.add button{background:var(--green);color:#fff;border:none;width:34px;height:34px;border-radius:11px;font-size:20px;cursor:pointer;flex-shrink:0}
+.chips{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;font-size:12.5px;padding:7px 12px;border-radius:20px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px;animation:in .2s ease}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.check{width:24px;height:24px;border-radius:8px;border:1.5px solid #CFC9C0;flex-shrink:0;cursor:pointer;background:none}
+.info{flex:1;min-width:0;cursor:pointer}
+.name{font-size:14.5px;font-weight:500}
+.name .q{color:var(--muted);font-weight:400}
+.meta{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.best{text-align:right;flex-shrink:0}
+.tag{display:inline-block;font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:8px}
+.tag.Mercadona{background:var(--merc-soft);color:var(--merc)}
+.tag.Lidl{background:var(--lidl-soft);color:var(--lidl)}
+.price{font-size:13px;font-weight:600;margin-top:3px}
+.other{font-size:10.5px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);font-size:14px;padding:30px 10px}
+.empty b{display:block;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:19px;color:var(--text);margin-bottom:4px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 0 calc(env(safe-area-inset-bottom) + 10px)}
+nav div{display:flex;justify-content:space-around;width:100%;max-width:520px}
+nav button{background:none;border:none;font-size:11px;color:var(--muted);text-align:center;cursor:pointer;width:80px}
+nav button.on{color:var(--green);font-weight:600}
+nav svg{display:block;margin:0 auto 3px;width:22px;height:22px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h4{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+.month b.big{display:block;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:30px;margin:2px 0 10px;color:var(--green)}
+.bar{display:flex;height:6px;border-radius:4px;overflow:hidden;margin-bottom:8px;background:var(--line)}
+.split{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.link{background:none;border:none;font-size:12px;color:var(--green);margin-top:10px;font-weight:500;cursor:pointer;padding:0}
+.past{margin-top:10px;border-top:1px solid var(--line)}
+.past div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.past small{display:block;font-size:11px;color:var(--muted)}
+.day{font-family:Fraunces,Georgia,serif;font-size:17px;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.day span{font-family:Inter,sans-serif;font-size:12px;color:var(--muted)}
+.hrow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:11px 13px;margin-bottom:7px;font-size:14px;cursor:pointer}
+.hrow .who{font-size:11.5px;color:var(--muted);margin-top:1px}
+.hrow .p{margin-left:auto;font-weight:600;font-size:13px;text-align:right;white-space:nowrap}
+.hrow .p.none{color:var(--warn);font-weight:500;font-size:12px}
+.field{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.field:last-child{border:none}
+.field input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:140px;text-align:right;background:var(--bg);font-size:16px}
+.colors{display:flex;gap:10px;flex-wrap:wrap}
+.colors button{width:28px;height:28px;border-radius:50%;border:none;cursor:pointer}
+.colors button.sel{outline:2px solid var(--text);outline-offset:2px}
+.btn{width:100%;background:var(--green);color:#fff;border:none;border-radius:14px;padding:14px;font-weight:600;cursor:pointer}
+.ghost{width:100%;background:transparent;border:1.5px solid var(--line);border-radius:14px;padding:13px;cursor:pointer}
+.danger{color:#A2483B}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.45}
+.code{font-weight:600;letter-spacing:.12em;font-size:16px}
+.sheet{position:fixed;inset:0;background:rgba(20,30,25,.35);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.open{display:flex}
+.panel{background:var(--card);width:100%;max-width:520px;border-radius:26px 26px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 22px);animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.6}}
+.panel h3{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:21px;margin-bottom:4px}
+.panel p{font-size:13px;color:var(--muted);margin-bottom:16px}
+.panel label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+.panel input{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);margin-bottom:14px;background:var(--bg);font-size:16px}
+.seg{display:flex;gap:8px;margin-bottom:14px}
+.seg button{flex:1;padding:11px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:13px;cursor:pointer}
+.seg button.on{border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:600}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 86px);transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;font-size:13px;padding:10px 16px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.badge{display:inline-block;font-size:11px;padding:3px 8px;border-radius:8px;background:#F6EBDA;color:var(--warn);margin-bottom:12px}
+/* onboarding */
+.onb{max-width:420px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 50px) 24px 40px}
+.onb h1{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:38px;line-height:1.1;color:var(--green);margin-bottom:10px}
+.onb .lead{color:var(--muted);margin-bottom:28px}
+.onb .card input{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:16px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="precios.js"></script>
+<script>
+"use strict";
+/* ============ Utilidades ============ */
+const STORES=["Mercadona","Lidl"];
+const COLORS=["#1F4A3A","#C07A5A","#7C8F6A","#8C7BA8","#C9A54E","#4F7A99"];
+const STORE_COLOR={Mercadona:"var(--merc)",Lidl:"var(--lidl)",Otro:"var(--otro)"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>n==null?"–":n.toFixed(2).replace(".",",")+" €";
+const num=n=>String(+(+n).toFixed(3)).replace(".",",");
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const monthKey=d=>{d=new Date(d);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+const MONTHS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const monthName=k=>{const [y,m]=k.split("-");return cap(MONTHS[+m-1])+" "+y};
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2600)}
+
+/* ============ Productos y cantidades ============ */
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9ñ ]/g," ").replace(/\s+/g," ").trim();
+const stemW=w=>w.length>3&&/[lnrdzj]es$/.test(w)?w.slice(0,-2):(w.length>2&&w.endsWith("s")?w.slice(0,-1):w);
+const stem=s=>norm(s).split(" ").map(stemW).join(" ");
+const REF_INDEX=[];
+for(const [k,v] of Object.entries(window.PRECIOS_REF||{})){
+  const ref={key:k,desc:v[0],unit:v[1],def:v[2],price:{Mercadona:v[3],Lidl:v[4]},pack:v[6]||null};
+  [k,...(v[5]||[])].forEach(a=>REF_INDEX.push({s:stem(a),ref}));
+}
+REF_INDEX.sort((a,b)=>b.s.length-a.s.length);
+const refCache={};
+function findRef(name){
+  const s=stem(name); if(s in refCache) return refCache[s];
+  let r=null;
+  for(const e of REF_INDEX){ if(s===e.s||(" "+s+" ").includes(" "+e.s+" ")){r=e.ref;break} }
+  return refCache[s]=r;
+}
+const productKey=name=>{const r=findRef(name);return r?r.key:stem(name)};
+
+const UNITS={kg:"kg",kilo:"kg",kilos:"kg",k:"kg",g:"g",gr:"g",grs:"g",gramos:"g",l:"l",litro:"l",litros:"l",lt:"l",ml:"ml",cl:"cl",
+  ud:"ud",uds:"ud",u:"ud",unidad:"ud",unidades:"ud",docena:"docena",docenas:"docena",
+  paquete:"paquete",paquetes:"paquete",paq:"paquete",lata:"lata",latas:"lata",bote:"bote",botes:"bote",bolsa:"bolsa",bolsas:"bolsa",botella:"botella",botellas:"botella",pack:"pack",packs:"pack"};
+const NUMRE="(\\d+(?:[.,]\\d+)?)";
+function parseInput(str){
+  str=str.trim().replace(/\s+/g," ");
+  let m=str.match(new RegExp("^(.*?)\\s*"+NUMRE+"\\s*([a-zA-Zñ]+)?\\.?$"));
+  if(m&&m[1]){const u=m[3]?UNITS[m[3].toLowerCase()]:"ud";if(u) return {name:m[1].replace(/\s+de$/,""),qty:+m[2].replace(",","."),unit:u};}
+  m=str.match(new RegExp("^"+NUMRE+"\\s*([a-zA-Zñ]+)?\\s+(?:de\\s+)?(.+)$"));
+  if(m){const u=m[2]?UNITS[m[2].toLowerCase()]:null;
+    if(u) return {name:m[3],qty:+m[1].replace(",","."),unit:u};
+    return {name:(m[2]?m[2]+" ":"")+m[3],qty:+m[1].replace(",","."),unit:"ud"};}
+  return {name:str,qty:null,unit:null};
+}
+function qtyLabel(it){
+  if(it.qty==null) return "";
+  const u=it.unit||"ud";
+  const plural={ud:"uds",docena:"docenas",paquete:"paquetes",lata:"latas",bote:"botes",bolsa:"bolsas",botella:"botellas",pack:"packs"};
+  const lbl=u==="l"?"L":it.qty===1?(u==="ud"?"ud":u):(plural[u]||u);
+  return num(it.qty)+" "+lbl;
+}
+// Convierte la cantidad a {t:'kg'|'l'|'ud', n}
+function baseQty(it){
+  if(it.qty==null) return null;
+  const q=+it.qty,u=it.unit||"ud";
+  if(u==="kg")return{t:"kg",n:q}; if(u==="g")return{t:"kg",n:q/1000};
+  if(u==="l")return{t:"l",n:q}; if(u==="ml")return{t:"l",n:q/1000}; if(u==="cl")return{t:"l",n:q/100};
+  if(u==="docena")return{t:"ud",n:q*12,dozen:true};
+  return{t:"ud",n:q,generic:u==="ud"};
+}
+// Cantidad equivalente en la unidad T (o null si no se puede convertir)
+function qtyIn(it,T,ref,forRef){
+  const b=baseQty(it);
+  if(!b) return ref&&ref.unit===T?ref.def:(T==="ud"?1:null);
+  if(b.t===T){
+    if(T==="ud"&&forRef&&ref&&ref.pack&&(b.generic||b.dozen)) return Math.max(1,Math.ceil(b.n/ref.pack));
+    return b.n;
+  }
+  if(T==="ud") return 1;
+  if(b.generic&&ref&&ref.unit===T&&T==="l") return b.n*ref.def; // "leche 6" = 6 briks
+  return null;
+}
+// Precio estimado de un producto en un súper → {v, src} o null
+function estimate(it,store){
+  const ref=findRef(it.name), key=ref?ref.key:stem(it.name);
+  const learned=S.prices.filter(p=>p.product_key===key&&p.store===store);
+  const b=baseQty(it);
+  const order=[];
+  if(b) order.push(...learned.filter(p=>p.unit===b.t));
+  else if(ref) order.push(...learned.filter(p=>p.unit===ref.unit));
+  for(const p of order){const q=qtyIn(it,p.unit,ref,false); if(q!=null) return {v:p.value*q,src:"real"}}
+  if(ref&&ref.price[store]!=null){const q=qtyIn(it,ref.unit,ref,true); if(q!=null) return {v:ref.price[store]*q,src:"ref"}}
+  for(const p of learned){const q=qtyIn(it,p.unit,ref,false); if(q!=null) return {v:p.value*q,src:"real"}}
+  return null;
+}
+// Precio unitario a guardar a partir de un precio pagado
+function unitPriceFrom(it,price){
+  const ref=findRef(it.name), b=baseQty(it);
+  if(b) return {unit:b.t,value:price/(b.n||1)};
+  if(ref) return {unit:ref.unit,value:price/(ref.def||1)};
+  return {unit:"ud",value:price};
+}
+
+/* ============ Estado y datos ============ */
+const S={me:null,list:null,members:[],items:[],purchases:[],prices:[],monthly:[]};
+const cfg=window.APP_CONFIG||{};
+const REMOTE=!!(cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&window.supabase);
+let sb=null,uid=null;
+
+const Local={
+  key:"lacompra-local-v1",
+  save(){localStorage.setItem(this.key,JSON.stringify({me:S.me,list:S.list,items:S.items,purchases:S.purchases,prices:S.prices,monthly:S.monthly}))},
+  async init(){const d=JSON.parse(localStorage.getItem(this.key)||"null");if(d)Object.assign(S,d);uid="local";if(S.me)S.members=[{...S.me,user_id:uid}];return !!S.me},
+  async load(){},
+  async create(name,color,cp){S.me={name,color};S.list={id:"LOCAL",postal_code:cp||"22500"};S.members=[{name,color,user_id:uid}];this.save()},
+  async join(){throw new Error("Para compartir la lista hay que configurar Supabase (mira la guía).")},
+  async addItem(p){S.items.push({id:uuid(),...p,added_by:uid,created_at:new Date().toISOString()});this.save()},
+  async updateItem(id,p){Object.assign(S.items.find(i=>i.id===id),p);this.save()},
+  async deleteItem(id){S.items=S.items.filter(i=>i.id!==id);this.save()},
+  async buy(it){const p={id:uuid(),name:it.name,qty:it.qty,unit:it.unit,bought_by:uid,buyer_name:S.me.name,buyer_color:S.me.color,store:null,price:null,bought_at:new Date().toISOString()};
+    S.purchases.push(p);S.items=S.items.filter(i=>i.id!==it.id);this.save();return p},
+  async updatePurchase(id,p){Object.assign(S.purchases.find(x=>x.id===id),p);this.save()},
+  async deletePurchase(id){S.purchases=S.purchases.filter(x=>x.id!==id);this.save()},
+  async setPrice(key,store,unit,value){S.prices=S.prices.filter(p=>!(p.product_key===key&&p.store===store&&p.unit===unit));S.prices.push({product_key:key,store,unit,value});this.save()},
+  async setPostal(cp){S.list.postal_code=cp;this.save()},
+  async setMe(name,color){S.me={name,color};S.members=[{name,color,user_id:uid}];this.save()},
+  async archive(){
+    const lim=Date.now()-5*864e5,old=S.purchases.filter(p=>new Date(p.bought_at).getTime()<lim);
+    for(const p of old){const m=monthKey(p.bought_at),st=p.store||"Otro";
+      let r=S.monthly.find(x=>x.month===m&&x.store===st);if(!r){r={month:m,store:st,amount:0,unpriced:0};S.monthly.push(r)}
+      if(p.price!=null)r.amount+=+p.price;else r.unpriced++;}
+    if(old.length){S.purchases=S.purchases.filter(p=>!old.includes(p));this.save()}
+  },
+  subscribe(){}
+};
+
+const Remote={
+  async call(q){const {data,error}=await q;if(error)throw error;return data},
+  async init(){
+    sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+    let {data:{session}}=await sb.auth.getSession();
+    if(!session){const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
+    uid=session.user.id;
+    const m=await this.call(sb.from("members").select("*").eq("user_id",uid).maybeSingle());
+    if(!m) return false;
+    S.me={name:m.name,color:m.color};return true;
+  },
+  async load(){
+    const [lists,members,items,purchases,prices,monthly]=await Promise.all([
+      this.call(sb.from("lists").select("*")),this.call(sb.from("members").select("*")),
+      this.call(sb.from("items").select("*").order("created_at")),this.call(sb.from("purchases").select("*").order("bought_at",{ascending:false})),
+      this.call(sb.from("prices").select("*")),this.call(sb.from("monthly_totals").select("*"))]);
+    Object.assign(S,{list:lists[0]||null,members,items,purchases,prices,monthly});
+    const me=members.find(m=>m.user_id===uid);if(me)S.me={name:me.name,color:me.color};
+  },
+  async create(name,color,cp){await this.call(sb.rpc("create_list",{p_name:name,p_color:color,p_postal:cp}));S.me={name,color}},
+  async join(code,name,color){await this.call(sb.rpc("join_list",{p_code:code,p_name:name,p_color:color}));S.me={name,color}},
+  async addItem(p){const row={...p,list_id:S.list.id};const [r]=await this.call(sb.from("items").insert(row).select());S.items.push(r)},
+  async updateItem(id,p){await this.call(sb.from("items").update(p).eq("id",id));Object.assign(S.items.find(i=>i.id===id)||{},p)},
+  async deleteItem(id){S.items=S.items.filter(i=>i.id!==id);await this.call(sb.from("items").delete().eq("id",id))},
+  async buy(it){
+    const row={list_id:S.list.id,name:it.name,qty:it.qty,unit:it.unit,buyer_name:S.me.name,buyer_color:S.me.color};
+    S.items=S.items.filter(i=>i.id!==it.id);
+    const [p]=await this.call(sb.from("purchases").insert(row).select());
+    await this.call(sb.from("items").delete().eq("id",it.id));
+    S.purchases.unshift(p);return p;
+  },
+  async updatePurchase(id,p){await this.call(sb.from("purchases").update(p).eq("id",id));Object.assign(S.purchases.find(x=>x.id===id)||{},p)},
+  async deletePurchase(id){S.purchases=S.purchases.filter(x=>x.id!==id);await this.call(sb.from("purchases").delete().eq("id",id))},
+  async setPrice(key,store,unit,value){
+    const row={list_id:S.list.id,product_key:key,store,unit,value,updated_at:new Date().toISOString()};
+    await this.call(sb.from("prices").upsert(row));
+    S.prices=S.prices.filter(p=>!(p.product_key===key&&p.store===store&&p.unit===unit));S.prices.push(row);
+  },
+  async setPostal(cp){await this.call(sb.from("lists").update({postal_code:cp}).eq("id",S.list.id));S.list.postal_code=cp},
+  async setMe(name,color){await this.call(sb.from("members").update({name,color}).eq("user_id",uid));S.me={name,color}},
+  async archive(){await this.call(sb.rpc("archive_old"))},
+  subscribe(){
+    let t;const reload=()=>{clearTimeout(t);t=setTimeout(async()=>{await this.load();render()},250)};
+    sb.channel("lista").on("postgres_changes",{event:"*",schema:"public"},payload=>{
+      const r=payload.new||{};
+      if(payload.table==="items"&&payload.eventType==="INSERT"&&r.added_by&&r.added_by!==uid){
+        const who=S.members.find(m=>m.user_id===r.added_by);toast(`${who?who.name:"Alguien"} ha añadido ${cap(r.name)}`)}
+      if(payload.table==="purchases"&&payload.eventType==="INSERT"&&r.bought_by!==uid) toast(`${r.buyer_name||"Alguien"} ha comprado ${cap(r.name)}`);
+      reload();
+    }).subscribe();
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)reload()});
+  }
+};
+const DB=REMOTE?Remote:Local;
+
+/* ============ Vistas ============ */
+let view="lista",showPast=false,selColor=COLORS[0];
+const ICONS={
+  lista:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>',
+  historial:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>'
+};
+
+function render(){
+  if(!S.me||!S.list){renderOnboarding();return}
+  const root=$("#root");
+  if(!root.querySelector(".app")){
+    root.innerHTML=`<div class="app"><main>
+      <section class="view" id="v-lista"></section>
+      <section class="view" id="v-historial"></section>
+      <section class="view" id="v-ajustes"></section></main>
+      <nav><div>${["lista","historial","ajustes"].map(v=>`<button data-v="${v}">${ICONS[v]}${cap(v)}</button>`).join("")}</div></nav></div>
+      <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>`;
+    root.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();scrollTo(0,0)});
+    $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
+  }
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+view));
+  if(view==="lista")renderLista();
+  if(view==="historial")renderHistorial();
+  if(view==="ajustes")renderAjustes();
+}
+
+function renderLista(){
+  const el=$("#v-lista");
+  const focused=document.activeElement&&document.activeElement.id==="newItem";
+  const draft=$("#newItem")?$("#newItem").value:"";
+  const tot={},miss={};STORES.forEach(s=>{tot[s]=0;miss[s]=0});
+  const rows=S.items.map(it=>{
+    const e={};STORES.forEach(s=>{e[s]=estimate(it,s);e[s]?tot[s]+=e[s].v:miss[s]++});
+    const ref=findRef(it.name);
+    const known=STORES.filter(s=>e[s]);
+    let best="";
+    if(!known.length) best=`<div class="other">Sin precio aún</div>`;
+    else{
+      const win=known.reduce((a,b)=>e[b].v<e[a].v?b:a);
+      const oth=STORES.find(s=>s!==win);
+      best=`<span class="tag ${win}">${win}</span><div class="price">${eur(e[win].v)}</div>
+        <div class="other">${e[oth]?(oth==="Mercadona"?"Merc. ":"Lidl ")+eur(e[oth].v):(oth==="Mercadona"?"Merc.":"Lidl")+" sin precio"}</div>`;
+    }
+    const meta=ref?ref.desc:"Producto nuevo · apunta el precio al comprarlo";
+    return `<div class="item" data-id="${it.id}">
+      <button class="check" aria-label="Marcar comprado" data-buy="${it.id}"></button>
+      <div class="info" data-edit="${it.id}"><div class="name">${esc(cap(it.name))}${it.qty!=null?` <span class="q">· ${esc(qtyLabel(it))}</span>`:""}</div>
+      <div class="meta">${esc(meta)}</div></div>
+      <div class="best">${best}</div></div>`;
+  }).join("");
+  let hero="";
+  if(S.items.length){
+    // gana el que sea más barato comparando solo productos con precio en ambos
+    let a=0,b=0;S.items.forEach(it=>{const m=estimate(it,"Mercadona"),l=estimate(it,"Lidl");if(m&&l){a+=m.v;b+=l.v}});
+    const win=b<a?"Lidl":"Mercadona",lose=win==="Lidl"?"Mercadona":"Lidl",diff=Math.abs(a-b);
+    hero=`<div class="hero"><small>Más barato en total</small><h3>${win}</h3>
+      <div class="totals">${STORES.map(s=>`<div class="tot ${s===win?"win":""}"><span>${s}</span><b>${eur(tot[s])}</b>
+        ${miss[s]?`<em>Falta${miss[s]>1?"n":""} ${miss[s]} precio${miss[s]>1?"s":""}</em>`:""}</div>`).join("")}</div>
+      <div class="save">${diff>=0.005?`Ahorras ${eur(diff)} frente a ${lose}`:"Mismo precio en los dos"} · CP ${esc(S.list.postal_code)}</div></div>`;
+  }
+  const freq=frequent();
+  el.innerHTML=`<div class="top"><div><small>Lista compartida</small><h2>La compra</h2></div>
+      <button class="avatar" style="background:${S.me.color}" data-go="ajustes">${esc(S.me.name[0]||"?").toUpperCase()}</button></div>
+    ${!REMOTE?`<span class="badge">Modo local · aún sin compartir</span>`:""}
+    ${hero}
+    <form class="add" id="addForm"><input id="newItem" placeholder="Añadir… (ej. tomates 1 kg)" autocomplete="off" enterkeyhint="done"><button aria-label="Añadir">+</button></form>
+    ${freq.length?`<div class="chips">${freq.map(f=>`<button class="chip" data-quick="${esc(f)}">+ ${esc(cap(f))}</button>`).join("")}</div>`:""}
+    ${rows||`<div class="empty"><b>Lista vacía</b>Añade lo que haga falta y verás dónde sale más barato.</div>`}`;
+  const inp=$("#newItem");inp.value=draft;if(focused)inp.focus();
+  $("#addForm").onsubmit=async e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;inp.value="";await addItem(v);inp.focus()};
+  el.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>addItem(b.dataset.quick));
+  el.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buy(b.dataset.buy));
+  el.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editItem(b.dataset.edit));
+  el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{view=b.dataset.go;render()});
+}
+
+function frequent(){
+  const c={},inList=new Set(S.items.map(i=>stem(i.name)));
+  S.purchases.forEach(p=>{const k=p.name.toLowerCase();c[k]=(c[k]||0)+1});
+  let list=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  ["pan","leche","huevos","tomates","plátanos","café"].forEach(d=>{if(!list.includes(d))list.push(d)});
+  return list.filter(x=>!inList.has(stem(x))).slice(0,8);
+}
+
+function renderHistorial(){
+  const el=$("#v-historial"),cur=monthKey(new Date());
+  const by={Mercadona:0,Lidl:0,Otro:0};let unpriced=0;
+  S.monthly.filter(m=>m.month===cur).forEach(m=>{by[m.store]=(by[m.store]||0)+ +m.amount;unpriced+=m.unpriced});
+  S.purchases.filter(p=>monthKey(p.bought_at)===cur).forEach(p=>{const st=p.store||"Otro";if(p.price!=null)by[st]=(by[st]||0)+ +p.price;else unpriced++});
+  const total=Object.values(by).reduce((a,b)=>a+b,0);
+  const seg=Object.entries(by).filter(([,v])=>v>0);
+  // meses anteriores
+  const pm={};S.monthly.filter(m=>m.month!==cur).forEach(m=>{(pm[m.month]=pm[m.month]||{})[m.store]=((pm[m.month]||{})[m.store]||0)+ +m.amount});
+  S.purchases.filter(p=>monthKey(p.bought_at)!==cur&&p.price!=null).forEach(p=>{const k=monthKey(p.bought_at),st=p.store||"Otro";(pm[k]=pm[k]||{})[st]=(pm[k][st]||0)+ +p.price});
+  const pastKeys=Object.keys(pm).sort().reverse();
+  const pastHtml=pastKeys.map(k=>{const v=pm[k],t=Object.values(v).reduce((a,b)=>a+b,0);
+    return `<div><span>${monthName(k)}<small>${Object.entries(v).filter(([,x])=>x>0).map(([s,x])=>s+" "+eur(x)).join(" · ")}</small></span><b>${eur(t)}</b></div>`}).join("");
+  // últimos 5 días agrupados
+  const days={};const lim=Date.now()-5*864e5;
+  S.purchases.filter(p=>new Date(p.bought_at).getTime()>=lim).sort((a,b)=>new Date(b.bought_at)-new Date(a.bought_at))
+    .forEach(p=>{const d=new Date(p.bought_at);const k=d.toDateString();(days[k]=days[k]||[]).push(p)});
+  const today=new Date().toDateString(),yest=new Date(Date.now()-864e5).toDateString();
+  const dayLbl=k=>k===today?"Hoy":k===yest?"Ayer":cap(new Date(k).toLocaleDateString("es-ES",{weekday:"long",day:"numeric"}));
+  const daysHtml=Object.entries(days).map(([k,arr])=>{
+    const t=arr.reduce((a,p)=>a+(p.price!=null?+p.price:0),0);
+    return `<div class="day">${dayLbl(k)} <span>${eur(t)}</span></div>`+arr.map(p=>`
+      <div class="hrow" data-p="${p.id}"><span class="dot" style="background:${esc(p.buyer_color||"#999")}"></span>
+      <div>${esc(cap(p.name))}${p.qty!=null?` <span style="color:var(--muted)">· ${esc(qtyLabel(p))}</span>`:""}
+      <div class="who">${esc(p.buyer_name||"")}${p.store?" · "+esc(p.store):""}</div></div>
+      <div class="p ${p.price==null?"none":""}">${p.price!=null?eur(+p.price):"+ apuntar precio"}</div></div>`).join("");
+  }).join("");
+  el.innerHTML=`<div class="top"><div><small>Últimos 5 días</small><h2>Historial</h2></div></div>
+    <div class="card month"><small class="hint">Gasto de ${MONTHS[new Date().getMonth()]}</small>
+      <b class="big">${eur(total)}</b>
+      <div class="bar">${seg.map(([s,v])=>`<div style="width:${v/total*100}%;background:${STORE_COLOR[s]}"></div>`).join("")}</div>
+      <div class="split">${["Mercadona","Lidl","Otro"].filter(s=>by[s]>0||s!=="Otro").map(s=>`<span><span class="dot" style="background:${STORE_COLOR[s]}"></span> ${s} ${eur(by[s]||0)}</span>`).join("")}</div>
+      ${unpriced?`<div class="hint" style="margin-top:8px;color:var(--warn)">${unpriced} compra${unpriced>1?"s":""} sin precio no cuenta${unpriced>1?"n":""}</div>`:""}
+      ${pastKeys.length?`<button class="link" id="pastBtn">${showPast?"Ocultar meses anteriores":"Ver meses anteriores →"}</button>${showPast?`<div class="past">${pastHtml}</div>`:""}`:""}
+    </div>
+    ${daysHtml||`<div class="empty"><b>Sin compras recientes</b>Lo que marquéis como comprado aparecerá aquí durante 5 días.</div>`}`;
+  const pb=$("#pastBtn");if(pb)pb.onclick=()=>{showPast=!showPast;renderHistorial()};
+  el.querySelectorAll("[data-p]").forEach(r=>r.onclick=()=>priceSheet(r.dataset.p));
+}
+
+function renderAjustes(){
+  const el=$("#v-ajustes");selColor=S.me.color;
+  el.innerHTML=`<div class="top"><div><small>Tu perfil</small><h2>Ajustes</h2></div></div>
+    <div class="card"><h4>Quién soy</h4>
+      <div class="field">Nombre <input id="setName" value="${esc(S.me.name)}" maxlength="20"></div>
+      <div class="field">Color <div class="colors" id="setColors">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===selColor?"sel":""}" aria-label="color"></button>`).join("")}</div></div>
+    </div>
+    <div class="card"><h4>Zona de precios</h4>
+      <div class="field">Código postal <input id="setCP" value="${esc(S.list.postal_code)}" inputmode="numeric" maxlength="5"></div>
+      <div class="hint">Cámbialo si vais a comprar en otra zona. Los precios de partida son orientativos; los que apuntéis al comprar tienen prioridad.</div>
+    </div>
+    <div class="card"><h4>Lista compartida</h4>
+      ${REMOTE?`<div class="field">Código de invitación <span class="code">${esc(S.list.id)}</span></div>
+      <div class="field">Miembros <span>${S.members.map(m=>`<span class="dot" style="background:${esc(m.color)}"></span> ${esc(m.name)}`).join(" &nbsp; ")}</span></div>
+      <div class="hint">Tu pareja abre la app, elige su nombre y entra con este código.</div>`
+      :`<div class="hint">Modo local: la lista solo está en este móvil. Para compartirla hay que conectar Supabase (ver GUIA.md).</div>`}
+    </div>
+    <button class="btn" id="saveSet">Guardar cambios</button>`;
+  el.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{selColor=b.dataset.c;el.querySelectorAll("[data-c]").forEach(x=>x.classList.toggle("sel",x===b))});
+  $("#saveSet").onclick=async()=>{
+    const name=$("#setName").value.trim()||S.me.name,cp=$("#setCP").value.trim();
+    try{await DB.setMe(name,selColor);if(/^\d{5}$/.test(cp)&&cp!==S.list.postal_code)await DB.setPostal(cp);
+      const mm=S.members.find(m=>m.user_id===uid);if(mm){mm.name=name;mm.color=selColor}
+      toast("Guardado");render()}catch(e){toast("No se pudo guardar: "+e.message)}
+  };
+}
+
+function renderOnboarding(){
+  $("#root").innerHTML=`<div class="onb"><h1>La compra,<br>a medias.</h1>
+    <p class="lead">Una lista compartida que te dice dónde sale más barato.</p>
+    <div class="card"><h4>Quién eres</h4>
+      <input id="oName" placeholder="Tu nombre" maxlength="20">
+      <div class="colors" id="oColors" style="margin:4px 0 6px">${COLORS.map((c,i)=>`<button style="background:${c}" data-c="${c}" class="${i===0?"sel":""}" aria-label="color"></button>`).join("")}</div>
+    </div>
+    <div class="card"><h4>Empezar</h4>
+      <button class="btn" id="oCreate">Crear lista nueva</button>
+      ${REMOTE?`<div class="hint" style="text-align:center;margin:12px 0">o únete a la de tu pareja</div>
+      <input id="oCode" placeholder="Código de invitación" autocapitalize="characters" maxlength="6" style="text-align:center;letter-spacing:.12em">
+      <button class="ghost" id="oJoin">Unirme</button>`:`<p class="hint" style="margin-top:12px">Modo local: para compartir la lista configura Supabase (GUIA.md).</p>`}
+    </div></div>`;
+  selColor=COLORS[0];
+  document.querySelectorAll("#oColors [data-c]").forEach(b=>b.onclick=()=>{selColor=b.dataset.c;document.querySelectorAll("#oColors [data-c]").forEach(x=>x.classList.toggle("sel",x===b))});
+  const name=()=>{const n=$("#oName").value.trim();if(!n){toast("Escribe tu nombre");$("#oName").focus()}return n};
+  $("#oCreate").onclick=async()=>{const n=name();if(!n)return;try{await DB.create(n,selColor,"22500");await DB.load();start()}catch(e){toast(e.message)}};
+  const j=$("#oJoin");if(j)j.onclick=async()=>{const n=name();if(!n)return;const c=$("#oCode").value.trim();if(!c)return toast("Escribe el código");
+    try{await DB.join(c,n,selColor);await DB.load();start()}catch(e){toast(/encontrado/.test(e.message)?"Código no encontrado":e.message)}};
+}
+
+/* ============ Acciones ============ */
+async function addItem(text){
+  const p=parseInput(text);if(!p.name)return;
+  try{await DB.addItem({name:p.name.toLowerCase(),qty:p.qty,unit:p.unit});render()}catch(e){toast("No se pudo añadir: "+e.message)}
+}
+async function buy(id){
+  const it=S.items.find(i=>i.id===id);if(!it)return;
+  const row=document.querySelector(`.item[data-id="${id}"]`);if(row){row.style.transition=".2s";row.style.opacity=".3"}
+  try{const p=await DB.buy(it);render();priceSheet(p.id,true)}catch(e){toast("Error: "+e.message);render()}
+}
+function openSheet(html){$("#panel").innerHTML=html;$("#sheet").classList.add("open")}
+function closeSheet(){$("#sheet").classList.remove("open")}
+
+function priceSheet(pid,fresh){
+  const p=S.purchases.find(x=>x.id===pid);if(!p)return;
+  let store=p.store||"Mercadona";
+  const est=s=>{const e=estimate(p,s==="Otro"?"Mercadona":s);return e?e.v:null};
+  const draw=()=>{
+    const e=est(store);
+    openSheet(`<h3>${esc(cap(p.name))}${p.qty!=null?` · ${esc(qtyLabel(p))}`:""}</h3>
+      <p>${fresh?"Pasa al historial. ":""}El precio es opcional: puedes apuntarlo ahora o más tarde.</p>
+      <label>¿Dónde lo has comprado?</label>
+      <div class="seg">${["Mercadona","Lidl","Otro"].map(s=>`<button data-s="${s}" class="${s===store?"on":""}">${s}</button>`).join("")}</div>
+      <label>Precio pagado (total)</label>
+      <input id="pPrice" inputmode="decimal" placeholder="${e!=null?"≈ "+eur(e):"0,00 €"}" value="${p.price!=null?String(p.price).replace(".",","):""}">
+      <div class="row2"><button class="ghost" id="pLater">${fresh?"Ahora no":"Cancelar"}</button><button class="btn" id="pSave">Guardar</button></div>
+      ${!fresh?`<button class="link danger" id="pUndo" style="margin-top:14px">Devolver a la lista</button>`:""}`);
+    document.querySelectorAll("#panel [data-s]").forEach(b=>b.onclick=()=>{const v=$("#pPrice").value;store=b.dataset.s;draw();$("#pPrice").value=v});
+    $("#pLater").onclick=closeSheet;
+    $("#pSave").onclick=async()=>{
+      const raw=$("#pPrice").value.replace("€","").replace(",",".").trim();
+      const price=raw===""?null:+raw;
+      if(raw!==""&&!(price>=0))return toast("Precio no válido");
+      try{
+        await DB.updatePurchase(p.id,{store,price});
+        if(price!=null&&price>0&&store!=="Otro"){const u=unitPriceFrom(p,price);await DB.setPrice(productKey(p.name),store,u.unit,u.value)}
+        closeSheet();render();if(price!=null)toast("Precio guardado · la app lo usará la próxima vez");
+      }catch(e){toast("Error: "+e.message)}
+    };
+    const u=$("#pUndo");if(u)u.onclick=async()=>{try{await DB.deletePurchase(p.id);await DB.addItem({name:p.name,qty:p.qty,unit:p.unit});closeSheet();render();toast("Devuelto a la lista")}catch(e){toast("Error: "+e.message)}};
+  };
+  draw();
+}
+
+function editItem(id){
+  const it=S.items.find(i=>i.id===id);if(!it)return;
+  const ref=findRef(it.name);
+  const lines=STORES.map(s=>{const e=estimate(it,s);return `<div class="field">${s}<span>${e?eur(e.v)+` <span class="hint">${e.src==="real"?"· precio real":"· orientativo"}</span>`:'<span class="hint">sin precio</span>'}</span></div>`}).join("");
+  openSheet(`<h3>Editar producto</h3><p>${esc(ref?ref.desc:"Producto sin precio de referencia")}</p>
+    <label>Producto</label><input id="eName" value="${esc(it.name)}">
+    <label>Cantidad (ej. 1 kg, 500 g, 6 uds, 2 L)</label><input id="eQty" value="${esc(qtyLabel(it))}" placeholder="opcional">
+    <div style="margin:-4px 0 14px">${lines}</div>
+    <div class="row2"><button class="ghost danger" id="eDel">Eliminar</button><button class="btn" id="eSave">Guardar</button></div>`);
+  $("#eDel").onclick=async()=>{await DB.deleteItem(id);closeSheet();render()};
+  $("#eSave").onclick=async()=>{
+    const name=$("#eName").value.trim().toLowerCase()||it.name,q=$("#eQty").value.trim();
+    let qty=null,unit=null;if(q){const p=parseInput("x "+q);if(p.qty!=null){qty=p.qty;unit=p.unit}}
+    try{await DB.updateItem(id,{name,qty,unit});closeSheet();render()}catch(e){toast("Error: "+e.message)}
+  };
+}
+
+/* ============ Arranque ============ */
+async function start(){
+  try{await DB.archive()}catch(e){console.warn(e)}
+  await DB.load();render();DB.subscribe();
+}
+(async()=>{
+  try{
+    const ok=await DB.init();
+    if(!ok){render();return}
+    await start();
+  }catch(e){
+    $("#root").innerHTML=`<div class="onb"><h1>Ups</h1><p class="lead">No se pudo conectar: ${esc(e.message)}</p><button class="btn" onclick="location.reload()">Reintentar</button></div>`;
+  }
+})();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
