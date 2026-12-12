@@ -79,3 +79,27 @@ window.PRECIOS_REF = {
   "pasta de dientes":    ["Pasta de dientes", "ud", 1, 1.20, 1.09, ["dentifrico"]],
   "bolsa de basura":     ["Bolsas de basura", "ud", 1, 1.60, 1.49, ["basura"]]
 };
+
+// Secciones del súper, en el orden en que suelen recorrerse.
+// "productos": claves de la tabla de arriba. "palabras": para productos que no están en la tabla.
+window.SECCIONES = [
+  ["Fruta y verdura", ["tomate","cebolla","patata","zanahoria","lechuga","pimiento","calabacin","pepino","ajo","platano","manzana","naranja","limon","pera","fresa","aguacate","uva"],
+    ["fruta","verdura","brocoli","espinaca","champiñon","seta","kiwi","melon","sandia","piña","mandarina","puerro","berenjena","judia verde","cebolleta","perejil","cilantro","albahaca","ensalada","rucula","canonigo","calabaza","coliflor","col","alcachofa","esparrago","mango","cereza","melocoton","nectarina","ciruela","frambuesa","arandano","apio","rabano","boniato","jengibre","granada","higo","papaya","lima"]],
+  ["Panadería", ["pan","pan de molde"], ["croissant","cruasan","baguette","chapata","pan integral","tostada","biscote","picos","regañas"]],
+  ["Carne y pescado", ["pechuga de pollo","muslo de pollo","carne picada","ternera","lomo","salchicha","salmon","merluza"],
+    ["carne","pollo","cerdo","cordero","hamburguesa","chuleta","costilla","conejo","solomillo","secreto","pescado","bacalao","gamba","langostino","calamar","sepia","mejillon","almeja","dorada","lubina","sardina","boqueron","rape","pulpo","emperador","trucha"]],
+  ["Charcutería y quesos", ["jamon york","jamon serrano","queso","queso rallado"],
+    ["chorizo","salchichon","fuet","mortadela","bacon","beicon","embutido","sobrasada","pechuga de pavo","salami","longaniza","morcilla","paté","pate"]],
+  ["Lácteos y huevos", ["leche","leche semidesnatada","leche desnatada","leche sin lactosa","yogur","mantequilla","nata","huevo"],
+    ["kefir","cuajada","natilla","flan","batido","margarina","bebida de avena","bebida de soja","requeson","mozzarella","burrata"]],
+  ["Despensa", ["arroz","pasta","lenteja","garbanzo","tomate frito","aceite de oliva","aceite de girasol","azucar","sal","harina","atun"],
+    ["legumbre","judia","alubia","conserva","especia","pimienta","oregano","comino","pimenton","vinagre","mayonesa","ketchup","mostaza","salsa","caldo","sopa","miel","infusion","te","manzanilla","avena","levadura","pan rallado","maiz","aceituna","quinoa","cuscus","fideo","lasaña","tomate triturado","pisto","esparrago en lata","berberecho","mejillones en lata","sardinas en lata"]],
+  ["Desayuno y snacks", ["cafe","cacao","galleta","cereal","mermelada","chocolate","patatas fritas"],
+    ["magdalena","bolleria","bizcocho","donut","nocilla","nutella","frutos secos","nuez","almendra","pistacho","cacahuete","anacardo","palomita","gominola","chuche","barrita","turron","polvoron","capsula"]],
+  ["Congelados", ["pizza"], ["helado","congelado","hielo","croqueta","varita","empanadilla","nugget","guisante","lasaña congelada"]],
+  ["Bebidas", ["agua","refresco","cerveza","vino","zumo"], ["tonica","gaseosa","cava","sidra","bebida","aquarius","nestea","fanta","sprite","red bull","licor","ron","ginebra","whisky","vermut","kombucha"]],
+  ["Limpieza y hogar", ["papel higienico","papel de cocina","detergente","suavizante","pastillas lavavajillas","friegaplatos","lejia","bolsa de basura"],
+    ["limpiador","fregona","estropajo","bayeta","servilleta","papel de aluminio","papel albal","aluminio","film","ambientador","pila","vela","insecticida","quitagrasas","limpiacristales","amoniaco","escoba","guante","pañuelo","mascarilla","bolsa de congelacion","papel de horno"]],
+  ["Higiene y cuidado", ["gel","champu","pasta de dientes"],
+    ["desodorante","cepillo de dientes","compresa","tampon","maquinilla","cuchilla","crema","colonia","jabon de manos","toallita","pañal","algodon","bastoncillo","acondicionador","enjuague","colutorio","hilo dental","protector solar","tirita","laca","espuma de afeitar"]]
+];
