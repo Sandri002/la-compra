@@ -181,7 +181,37 @@ function findRef(name){
   for(const e of REF_INDEX){ if(s===e.s||(" "+s+" ").includes(" "+e.s+" ")){r=e.ref;break} }
   return refCache[s]=r;
 }
-const productKey=name=>{const r=findRef(name);return r?r.key:stem(name)};
+/* Reconocer nombres parecidos ("spray plancha" ≈ "spray planchado fácil") */
+const STOP=new Set(["de","del","la","el","los","las","con","para","en","y","al"]);
+const words=s=>mstem(s).split(" ").filter(w=>w&&!STOP.has(w));
+function lev(a,b){if(Math.abs(a.length-b.length)>1)return 2;const d=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){let prev=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t}}return d[b.length]}
+const wordMatch=(a,b)=>a===b||(Math.min(a.length,b.length)>=4&&(a.startsWith(b)||b.startsWith(a)))||(a.length>=5&&b.length>=5&&lev(a,b)<=1);
+function similarity(qa,ka){
+  if(!qa.length||!ka.length||!wordMatch(qa[0],ka[0]))return 0;         // la primera palabra (el producto) tiene que coincidir
+  const [sh,lo]=qa.length<=ka.length?[qa,ka]:[ka,qa];
+  if(!sh.every(w=>lo.some(x=>wordMatch(w,x))))return 0;
+  return sh.length/lo.length;
+}
+// Productos propios ya conocidos (con precio o sección guardados) → clave
+function knownKeys(){
+  const set=new Set();
+  S.prices.forEach(p=>{const k=String(p.product_key);set.add(k.startsWith("__sec:")?k.slice(6):k)});
+  S.purchases.forEach(p=>{if(!findRef(p.name))set.add(stem(p.name))});
+  return [...set].filter(k=>!window.PRECIOS_REF[k]);
+}
+const keyCache={};
+function productKey(name){
+  const r=findRef(name);if(r)return r.key;
+  const k=stem(name),known=knownKeys();
+  if(known.includes(k))return k;
+  const ck=k+"|"+known.length;if(ck in keyCache)return keyCache[ck];
+  const qa=words(name);let best=null,score=0.5;
+  known.forEach(x=>{const sc=similarity(qa,words(x));if(sc>score){score=sc;best=x}});
+  return keyCache[ck]=best||k;
+}
+// Nombre bonito para una clave (el último nombre con que se compró, si lo hay)
+function displayName(key){const p=S.purchases.find(p=>productKey(p.name)===key&&stem(p.name)===key);return cap(p?p.name:key)}
 
 /* Secciones del súper */
 const SECTIONS=(window.SECCIONES||[]).map(x=>x[0]).concat("Otros");
@@ -253,7 +283,7 @@ function qtyIn(it,T,ref){
 // Firma de cantidad para recordar el precio exacto pagado: "=1 kg", "=6 ud", "=" (sin cantidad)
 const exactSig=it=>"="+(it.qty==null?"":num(it.qty)+" "+(it.unit||"ud"));
 function estimate(it,store){
-  const ref=findRef(it.name), key=ref?ref.key:stem(it.name);
+  const ref=findRef(it.name), key=productKey(it.name);
   const all=S.prices.filter(p=>p.product_key===key&&p.store===store);
   const ex=all.find(p=>p.unit===exactSig(it));
   if(ex) return {v:+ex.value,src:"real",exact:true};
@@ -419,7 +449,8 @@ function renderLista(){
       best=`<span class="tag ${STORES.includes(win)?win:""}" ${tagStyle}>${esc(win)}</span><div class="price">${eur(e[win].v)}</div>
         <div class="other">${oth.map(esc).join(" · ")}</div>`;
     }
-    const meta=ref?ref.desc:"Producto nuevo · apunta el precio al comprarlo";
+    const pk=ref?null:productKey(it.name);
+    const meta=ref?ref.desc:pk!==stem(it.name)?`Como «${displayName(pk)}»`:known.length?"Precio según lo que pagasteis":"Producto nuevo · apunta el precio al comprarlo";
     return `<div class="swipe"><button class="del" data-del="${it.id}">Eliminar</button><div class="item" data-id="${it.id}">
       <button class="check" aria-label="Marcar comprado" data-buy="${it.id}"></button>
       <div class="info" data-edit="${it.id}"><div class="name">${esc(cap(it.name))}${it.qty!=null?` <span class="q">· ${esc(qtyLabel(it))}</span>`:""}</div>
@@ -444,11 +475,12 @@ function renderLista(){
     ${!REMOTE?`<span class="badge">Modo local · aún sin compartir</span>`:""}
     ${hero}
     <form class="add" id="addForm"><input id="newItem" placeholder="Añadir… (ej. tomates 1 kg)" autocomplete="off" enterkeyhint="done"><button aria-label="Añadir">+</button></form>
-    ${freq.length?`<div class="chips">${freq.map(f=>`<button class="chip" data-quick="${esc(f)}">+ ${esc(cap(f))}</button>`).join("")}</div>`:""}
+    <div class="chips" id="chips">${freq.map(f=>`<button class="chip" data-quick="${esc(f)}">+ ${esc(cap(f))}</button>`).join("")}</div>
     ${rows||`<div class="empty"><b>Lista vacía</b>Añade lo que haga falta y verás dónde sale más barato.</div>`}`;
   const inp=$("#newItem");inp.value=draft;if(focused)inp.focus();
   $("#addForm").onsubmit=async e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;inp.value="";await addItem(v);inp.focus()};
-  el.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>addItem(b.dataset.quick));
+  inp.oninput=()=>showSuggestions(inp.value);if(draft)showSuggestions(draft);
+  bindChips();
   el.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buy(b.dataset.buy));
   el.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editItem(b.dataset.edit));
   el.querySelectorAll("[data-del]").forEach(b=>b.onclick=e=>{e.stopPropagation();removeItem(b.dataset.del)});
@@ -456,6 +488,28 @@ function renderLista(){
   el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{view=b.dataset.go;render()});
 }
 
+// Sugerencias mientras escribes: productos ya conocidos, para escribirlos siempre igual
+function showSuggestions(text){
+  const box=$("#chips");if(!box)return;
+  const q=parseInput(text).name||"";const qa=words(q);
+  if(!qa.length){box.innerHTML=frequent().map(f=>`<button class="chip" data-quick="${esc(f)}">+ ${esc(cap(f))}</button>`).join("");bindChips();return}
+  const names=new Map();
+  S.purchases.forEach(p=>names.set(stem(p.name),cap(p.name)));
+  knownKeys().forEach(k=>{if(!names.has(k))names.set(k,displayName(k))});
+  Object.entries(window.PRECIOS_REF).forEach(([k,v])=>{if(!names.has(k))names.set(k,cap(k))});
+  const res=[...names.entries()].map(([k,n])=>{const wa=words(n);
+      const ok=qa.every((w,i)=>wa.some(x=>x.startsWith(w)||(i<qa.length-1&&wordMatch(w,x))));
+      return ok?{n,first:wa[0]&&wa[0].startsWith(qa[0])?0:1,len:n.length}:null})
+    .filter(Boolean).sort((a,b)=>a.first-b.first||a.len-b.len).slice(0,5);
+  box.innerHTML=res.map(r=>`<button class="chip" data-fill="${esc(r.n.toLowerCase())}">${esc(r.n)}</button>`).join("");
+  bindChips();
+}
+function bindChips(){
+  document.querySelectorAll("#chips [data-quick]").forEach(b=>b.onclick=()=>addItem(b.dataset.quick));
+  document.querySelectorAll("#chips [data-fill]").forEach(b=>b.onmousedown=b.ontouchstart=e=>e.preventDefault());
+  document.querySelectorAll("#chips [data-fill]").forEach(b=>b.onclick=()=>{const inp=$("#newItem");const p=parseInput(inp.value);
+    inp.value=b.dataset.fill+(p.qty!=null?" "+qtyLabel(p):" ");inp.focus();showSuggestions("")});
+}
 function frequent(){
   const c={},inList=new Set(S.items.map(i=>stem(i.name)));
   S.purchases.forEach(p=>{const k=p.name.toLowerCase();c[k]=(c[k]||0)+1});
