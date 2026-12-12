@@ -81,25 +81,51 @@ window.PRECIOS_REF = {
 };
 
 // Secciones del súper, en el orden en que suelen recorrerse.
-// "productos": claves de la tabla de arriba. "palabras": para productos que no están en la tabla.
+// Dentro de cada sección, las palabras van en orden de estantería: lo que está junto en
+// el súper va junto en la lista. Sirven tanto productos de la tabla de arriba como palabras sueltas.
 window.SECCIONES = [
-  ["Fruta y verdura", ["tomate","cebolla","patata","zanahoria","lechuga","pimiento","calabacin","pepino","ajo","platano","manzana","naranja","limon","pera","fresa","aguacate","uva"],
-    ["fruta","verdura","brocoli","espinaca","champiñon","seta","kiwi","melon","sandia","piña","mandarina","puerro","berenjena","judia verde","cebolleta","perejil","cilantro","albahaca","ensalada","rucula","canonigo","calabaza","coliflor","col","alcachofa","esparrago","mango","cereza","melocoton","nectarina","ciruela","frambuesa","arandano","apio","rabano","boniato","jengibre","granada","higo","papaya","lima"]],
-  ["Panadería", ["pan","pan de molde"], ["croissant","cruasan","baguette","chapata","pan integral","tostada","biscote","picos","regañas"]],
-  ["Carne y pescado", ["pechuga de pollo","muslo de pollo","carne picada","ternera","lomo","salchicha","salmon","merluza"],
-    ["carne","pollo","cerdo","cordero","hamburguesa","chuleta","costilla","conejo","solomillo","secreto","pescado","bacalao","gamba","langostino","calamar","sepia","mejillon","almeja","dorada","lubina","sardina","boqueron","rape","pulpo","emperador","trucha","anchoa"]],
-  ["Charcutería y quesos", ["jamon york","jamon serrano","queso","queso rallado"],
-    ["chorizo","salchichon","fuet","mortadela","bacon","beicon","embutido","sobrasada","pechuga de pavo","salami","longaniza","morcilla","paté","pate"]],
-  ["Lácteos y huevos", ["leche","leche semidesnatada","leche desnatada","leche sin lactosa","yogur","mantequilla","nata","huevo"],
-    ["kefir","cuajada","natilla","flan","batido","margarina","bebida de avena","bebida de soja","requeson","mozzarella","burrata","yogurt","yogur de proteina","yogurt de proteina","cremoso","cremoson"]],
-  ["Despensa", ["arroz","pasta","lenteja","garbanzo","tomate frito","aceite de oliva","aceite de girasol","azucar","sal","harina","atun"],
-    ["legumbre","judia","alubia","conserva","especia","pimienta","oregano","comino","pimenton","vinagre","mayonesa","ketchup","mostaza","salsa","caldo","sopa","miel","infusion","te","manzanilla","avena","levadura","pan rallado","maiz","aceituna","quinoa","cuscus","fideo","lasaña","tomate triturado","pisto","esparrago en lata","berberecho","mejillones en lata","sardinas en lata","remolacha","noodle","pesto","canela","curry"]],
-  ["Desayuno y snacks", ["cafe","cacao","galleta","cereal","mermelada","chocolate","patatas fritas"],
-    ["magdalena","bolleria","bizcocho","donut","nocilla","nutella","frutos secos","nuez","almendra","pistacho","cacahuete","anacardo","palomita","gominola","chuche","barrita","turron","polvoron","capsula","tortita","tortitas de trigo","muesli","chicle","avellana","nuez","pipa","pepinillo"]],
-  ["Congelados", ["pizza"], ["helado","congelado","hielo","croqueta","varita","empanadilla","nugget","guisante","lasaña congelada","gyoza"]],
-  ["Bebidas", ["agua","refresco","cerveza","vino","zumo"], ["tonica","gaseosa","cava","sidra","bebida","aquarius","nestea","fanta","sprite","red bull","licor","ron","ginebra","whisky","vermut","kombucha"]],
-  ["Limpieza y hogar", ["papel higienico","papel de cocina","detergente","suavizante","pastillas lavavajillas","friegaplatos","lejia","bolsa de basura"],
-    ["limpiador","fregona","estropajo","bayeta","servilleta","papel de aluminio","papel albal","aluminio","film","ambientador","pila","vela","insecticida","quitagrasas","limpiacristales","amoniaco","escoba","guante","pañuelo","mascarilla","bolsa de congelacion","papel de horno","spray planchado","planchado facil","planchado","spray limpieza","limpieza","papel cocina"]],
-  ["Higiene y cuidado", ["gel","champu","pasta de dientes"],
-    ["desodorante","cepillo de dientes","compresa","tampon","maquinilla","cuchilla","crema","colonia","jabon de manos","toallita","pañal","algodon","bastoncillo","acondicionador","enjuague","colutorio","hilo dental","protector solar","tirita","laca","espuma de afeitar","bastoncito","alcohol","alcohol 96","alicate","alicate de uñas","cortauñas","cortaunas","salvaslip","deshodorante"]]
+  ["Fruta y verdura", [
+    "platano","manzana","pera","naranja","mandarina","limon","lima","uva","fresa","frambuesa","arandano","cereza","kiwi","melon","sandia","piña","mango","papaya","melocoton","nectarina","ciruela","granada","higo","aguacate","fruta",
+    "tomate","pepino","pimiento","calabacin","berenjena","cebolla","cebolleta","puerro","ajo","patata","boniato","zanahoria","calabaza","brocoli","coliflor","col","judia verde","alcachofa","esparrago","apio","rabano","champiñon","seta",
+    "lechuga","ensalada","rucula","canonigo","espinaca","perejil","cilantro","albahaca","jengibre","verdura"]],
+  ["Panadería", ["pan","baguette","chapata","pan integral","pan de molde","tostada","biscote","picos","regañas","croissant","cruasan"]],
+  ["Carne y pescado", [
+    "pechuga de pollo","muslo de pollo","pollo","conejo","carne picada","hamburguesa","ternera","solomillo","lomo","cerdo","secreto","chuleta","costilla","cordero","salchicha","carne",
+    "pescado","merluza","bacalao","salmon","trucha","dorada","lubina","rape","emperador","sardina","boqueron","anchoa","gamba","langostino","calamar","sepia","pulpo","mejillon","almeja"]],
+  ["Charcutería y quesos", [
+    "jamon york","pechuga de pavo","jamon serrano","chorizo","salchichon","fuet","longaniza","salami","mortadela","bacon","beicon","sobrasada","morcilla","embutido","pate","paté",
+    "queso","queso rallado"]],
+  ["Lácteos y huevos", [
+    "leche","leche semidesnatada","leche desnatada","leche sin lactosa","bebida de avena","bebida de soja","batido",
+    "yogur","yogurt","yogur de proteina","yogurt de proteina","kefir","cremoso","cremoson","cuajada","natilla","flan",
+    "mantequilla","margarina","nata","requeson","mozzarella","burrata","huevo"]],
+  ["Despensa", [
+    "aceite de oliva","aceite de girasol","vinagre","sal","pimienta","especia","oregano","comino","pimenton","canela","curry",
+    "arroz","pasta","fideo","lasaña","noodle","cuscus","quinoa",
+    "lenteja","garbanzo","legumbre","judia","alubia",
+    "tomate frito","tomate triturado","salsa","pesto","mayonesa","ketchup","mostaza",
+    "conserva","atun","sardinas en lata","mejillones en lata","berberecho","esparrago en lata","pisto","remolacha","maiz","aceituna",
+    "caldo","sopa","harina","levadura","pan rallado","azucar","miel","infusion","te","manzanilla"]],
+  ["Desayuno y snacks", [
+    "cafe","capsula","cacao","cereal","muesli","avena","galleta","magdalena","bizcocho","bolleria","donut","mermelada","nocilla","nutella",
+    "chocolate","turron","polvoron","barrita",
+    "patatas fritas","tortita","tortitas de trigo","palomita","frutos secos","avellana","nuez","almendra","pistacho","cacahuete","anacardo","pipa","pepinillo",
+    "gominola","chuche","chicle"]],
+  ["Congelados", ["guisante","pizza","lasaña congelada","croqueta","empanadilla","nugget","varita","gyoza","helado","hielo","congelado"]],
+  ["Bebidas", [
+    "agua","refresco","fanta","sprite","aquarius","nestea","tonica","gaseosa","red bull","kombucha","bebida","zumo",
+    "cerveza","vino","cava","sidra","vermut","licor","ron","ginebra","whisky"]],
+  ["Limpieza y hogar", [
+    "detergente","suavizante","spray planchado","planchado facil","planchado",
+    "lejia","amoniaco","limpiador","spray limpieza","limpieza","quitagrasas","limpiacristales",
+    "friegaplatos","pastillas lavavajillas","estropajo","bayeta","fregona","escoba","guante",
+    "papel higienico","papel de cocina","papel cocina","servilleta","pañuelo",
+    "papel de aluminio","papel albal","aluminio","film","papel de horno","bolsa de congelacion","bolsa de basura",
+    "ambientador","insecticida","vela","pila","mascarilla"]],
+  ["Higiene y cuidado", [
+    "gel","jabon de manos","champu","acondicionador","laca",
+    "desodorante","deshodorante","colonia","crema","protector solar",
+    "pasta de dientes","cepillo de dientes","enjuague","colutorio","hilo dental",
+    "maquinilla","cuchilla","espuma de afeitar","compresa","salvaslip","tampon",
+    "algodon","bastoncillo","bastoncito","toallita","pañal","alicate","alicate de uñas","cortauñas","cortaunas","alcohol","alcohol 96","tirita"]]
 ];

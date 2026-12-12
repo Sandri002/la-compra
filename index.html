@@ -216,7 +216,11 @@ function displayName(key){const p=S.purchases.find(p=>productKey(p.name)===key&&
 /* Secciones del súper */
 const SECTIONS=(window.SECCIONES||[]).map(x=>x[0]).concat("Otros");
 const SEC_BY_KEY={},SEC_WORDS=[];
-(window.SECCIONES||[]).forEach(([sec,keys,words])=>{keys.forEach(k=>SEC_BY_KEY[k]=sec);(words||[]).forEach(w=>SEC_WORDS.push({s:mstem(w),sec}))});
+// Cada palabra tiene su sección y su posición de estantería (rank) dentro de ella
+(window.SECCIONES||[]).forEach(([sec,list])=>list.forEach((w,rank)=>{
+  if(window.PRECIOS_REF[w]&&!SEC_BY_KEY[w])SEC_BY_KEY[w]={sec,rank};
+  SEC_WORDS.push({s:mstem(w),sec,rank});
+}));
 SEC_WORDS.sort((a,b)=>b.s.length-a.s.length);
 const secCache={};
 const SEC_PREFIX="__sec:";
@@ -225,17 +229,24 @@ function sectionOverride(name){
   S.prices.forEach(p=>{if(p.product_key===k&&SECTIONS.includes(p.store)&&(!best||+p.value>+best.value))best=p});
   return best?best.store:null;
 }
-function sectionOf(name){
-  const o=sectionOverride(name);if(o)return o;
+// Sección y posición en la estantería → {sec, rank}
+function naturalPlace(name){
   const s=mstem(name);if(s in secCache)return secCache[s];
   const pad=" "+s+" ",cands=[];
   // en español el producto principal va delante ("salsa de tomate" → salsa): gana la coincidencia más temprana y, a igualdad, la más larga
-  for(const e of REF_INDEX){const i=pad.indexOf(" "+e.s+" ");if(i>=0)cands.push({i,l:e.s.length,sec:SEC_BY_KEY[e.ref.key]})}
-  for(const w of SEC_WORDS){const i=pad.indexOf(" "+w.s+" ");if(i>=0)cands.push({i,l:w.s.length,sec:w.sec})}
+  for(const e of REF_INDEX){const i=pad.indexOf(" "+e.s+" ");const k=SEC_BY_KEY[e.ref.key];if(i>=0&&k)cands.push({i,l:e.s.length,sec:k.sec,rank:k.rank})}
+  for(const w of SEC_WORDS){const i=pad.indexOf(" "+w.s+" ");if(i>=0)cands.push({i,l:w.s.length,sec:w.sec,rank:w.rank})}
   cands.sort((x,y)=>x.i-y.i||y.l-x.l);
-  const c=cands.find(c=>c.sec);
-  return secCache[s]=c?c.sec:"Otros";
+  return secCache[s]=cands[0]?{sec:cands[0].sec,rank:cands[0].rank}:{sec:"Otros",rank:9999};
 }
+function placeOf(name){
+  const n=naturalPlace(name),o=sectionOverride(name);
+  if(!o||o===n.sec)return n;
+  // sección elegida a mano: busca su sitio dentro de esa sección si alguna palabra encaja
+  const pad=" "+mstem(name)+" ",w=SEC_WORDS.filter(w=>w.sec===o&&pad.includes(" "+w.s+" ")).sort((a,b)=>b.s.length-a.s.length)[0];
+  return {sec:o,rank:w?w.rank:9999};
+}
+const sectionOf=name=>placeOf(name).sec;
 
 const UNITS={kg:"kg",kilo:"kg",kilos:"kg",k:"kg",g:"g",gr:"g",grs:"g",gramos:"g",l:"l",litro:"l",litros:"l",lt:"l",ml:"ml",cl:"cl",
   ud:"ud",uds:"ud",u:"ud",unidad:"ud",unidades:"ud",docena:"docena",docenas:"docena",
@@ -434,7 +445,9 @@ function renderLista(){
   const draft=$("#newItem")?$("#newItem").value:"";
   const tot={},miss={};STORES.forEach(s=>{tot[s]=0;miss[s]=0});
   const rowsBy={};
-  S.items.forEach(it=>{const sec=sectionOf(it.name);(rowsBy[sec]=rowsBy[sec]||[]).push(it)});
+  S.items.forEach((it,idx)=>{const pl=placeOf(it.name);(rowsBy[pl.sec]=rowsBy[pl.sec]||[]).push({it,rank:pl.rank,first:words(it.name)[0]||"",idx})});
+  // dentro de cada sección: orden de estantería; lo parecido junto; y a igualdad, por orden de añadido
+  Object.values(rowsBy).forEach(a=>a.sort((x,y)=>x.rank-y.rank||(x.rank===9999?x.first.localeCompare(y.first):0)||x.idx-y.idx));
   const rowHtml=it=>{
     const e={};STORES.forEach(s=>{e[s]=estimate(it,s);e[s]?tot[s]+=e[s].v:miss[s]++});
     const ref=findRef(it.name);
@@ -458,7 +471,7 @@ function renderLista(){
       <div class="best">${best}</div>
       <button class="xbtn" data-del="${it.id}" aria-label="Eliminar">×</button></div></div>`;
   };
-  const rows=SECTIONS.filter(sec=>rowsBy[sec]).map(sec=>`<div class="sec">${esc(sec)} <span>${rowsBy[sec].length}</span></div>`+rowsBy[sec].map(rowHtml).join("")).join("");
+  const rows=SECTIONS.filter(sec=>rowsBy[sec]).map(sec=>`<div class="sec">${esc(sec)} <span>${rowsBy[sec].length}</span></div>`+rowsBy[sec].map(r=>rowHtml(r.it)).join("")).join("");
   let hero="";
   if(S.items.length){
     // gana el que sea más barato comparando solo productos con precio en ambos
