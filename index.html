@@ -116,6 +116,7 @@ nav svg{display:block;margin:0 auto 3px;width:22px;height:22px}
 .panel h3{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:21px;margin-bottom:4px}
 .panel p{font-size:13px;color:var(--muted);margin-bottom:16px}
 .panel label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+.panel select.sel{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);margin-bottom:14px;background:var(--bg);font-size:16px;-webkit-appearance:none;appearance:none;color:var(--text);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238C918D' stroke-width='1.6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
 .panel input{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);margin-bottom:14px;background:var(--bg);font-size:16px}
 .seg{display:flex;gap:8px;margin-bottom:14px}
 .seg button{flex:1;padding:11px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:13px;cursor:pointer}
@@ -164,15 +165,18 @@ function toast(t,undo){const e=$("#toast");e.textContent=t;e.onclick=null;e.clas
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9ñ ]/g," ").replace(/\s+/g," ").trim();
 const stemW=w=>w.length>3&&/[lnrdzj]es$/.test(w)?w.slice(0,-2):(w.length>2&&w.endsWith("s")?w.slice(0,-1):w);
 const stem=s=>norm(s).split(" ").map(stemW).join(" ");
+// Para reconocer productos: trata igual singular y plural (chicle/chicles, nuez/nueces, limón/limones)
+const mstemW=w=>{if(w.length<=3)return w;if(w.endsWith("s"))w=w.slice(0,-1);if(w.length>3&&w.endsWith("ce"))return w.slice(0,-2)+"z";if(w.length>3&&/[lnrdzj]e$/.test(w))return w.slice(0,-1);return w};
+const mstem=s=>norm(s).split(" ").map(mstemW).join(" ");
 const REF_INDEX=[];
 for(const [k,v] of Object.entries(window.PRECIOS_REF||{})){
   const ref={key:k,desc:v[0],unit:v[1],def:v[2],price:{Mercadona:v[3],Lidl:v[4]},pack:v[6]||null};
-  [k,...(v[5]||[])].forEach(a=>REF_INDEX.push({s:stem(a),ref}));
+  [k,...(v[5]||[])].forEach(a=>REF_INDEX.push({s:mstem(a),ref}));
 }
 REF_INDEX.sort((a,b)=>b.s.length-a.s.length);
 const refCache={};
 function findRef(name){
-  const s=stem(name); if(s in refCache) return refCache[s];
+  const s=mstem(name); if(s in refCache) return refCache[s];
   let r=null;
   for(const e of REF_INDEX){ if(s===e.s||(" "+s+" ").includes(" "+e.s+" ")){r=e.ref;break} }
   return refCache[s]=r;
@@ -182,11 +186,18 @@ const productKey=name=>{const r=findRef(name);return r?r.key:stem(name)};
 /* Secciones del súper */
 const SECTIONS=(window.SECCIONES||[]).map(x=>x[0]).concat("Otros");
 const SEC_BY_KEY={},SEC_WORDS=[];
-(window.SECCIONES||[]).forEach(([sec,keys,words])=>{keys.forEach(k=>SEC_BY_KEY[k]=sec);(words||[]).forEach(w=>SEC_WORDS.push({s:stem(w),sec}))});
+(window.SECCIONES||[]).forEach(([sec,keys,words])=>{keys.forEach(k=>SEC_BY_KEY[k]=sec);(words||[]).forEach(w=>SEC_WORDS.push({s:mstem(w),sec}))});
 SEC_WORDS.sort((a,b)=>b.s.length-a.s.length);
 const secCache={};
+const SEC_PREFIX="__sec:";
+function sectionOverride(name){
+  const k=SEC_PREFIX+productKey(name);let best=null;
+  S.prices.forEach(p=>{if(p.product_key===k&&SECTIONS.includes(p.store)&&(!best||+p.value>+best.value))best=p});
+  return best?best.store:null;
+}
 function sectionOf(name){
-  const s=stem(name);if(s in secCache)return secCache[s];
+  const o=sectionOverride(name);if(o)return o;
+  const s=mstem(name);if(s in secCache)return secCache[s];
   const pad=" "+s+" ",cands=[];
   // en español el producto principal va delante ("salsa de tomate" → salsa): gana la coincidencia más temprana y, a igualdad, la más larga
   for(const e of REF_INDEX){const i=pad.indexOf(" "+e.s+" ");if(i>=0)cands.push({i,l:e.s.length,sec:SEC_BY_KEY[e.ref.key]})}
@@ -259,7 +270,7 @@ function estimate(it,store){
 // Súper extra (además de Mercadona y Lidl) donde se ha comprado este producto
 function extraStoresFor(it){const key=productKey(it.name);return [...new Set(S.prices.filter(p=>p.product_key===key&&!STORES.includes(p.store)&&p.store!=="Otro").map(p=>p.store))]}
 // Todos los súper usados alguna vez
-function knownStores(){const set=new Set();S.prices.forEach(p=>set.add(p.store));S.purchases.forEach(p=>p.store&&set.add(p.store));S.monthly.forEach(m=>set.add(m.store));
+function knownStores(){const set=new Set();S.prices.forEach(p=>{if(!String(p.product_key).startsWith(SEC_PREFIX))set.add(p.store)});S.purchases.forEach(p=>p.store&&set.add(p.store));S.monthly.forEach(m=>set.add(m.store));
   return [...set].filter(x=>x&&!STORES.includes(x)&&x!=="Otro").sort()}
 // Precio unitario a guardar a partir de un precio pagado
 function unitPriceFrom(it,price){
@@ -636,13 +647,18 @@ function editItem(id){
   openSheet(`<h3>Editar producto</h3><p>${esc(ref?ref.desc:"Producto sin precio de referencia")}</p>
     <label>Producto</label><input id="eName" value="${esc(it.name)}">
     <label>Cantidad (ej. 1 kg, 500 g, 6 uds, 2 L)</label><input id="eQty" value="${esc(qtyLabel(it))}" placeholder="opcional">
+    <label>Sección <span style="opacity:.7">· se recordará para este producto</span></label>
+    <select id="eSec" class="sel">${SECTIONS.map(x=>`<option ${x===sectionOf(it.name)?"selected":""}>${esc(x)}</option>`).join("")}</select>
     <div style="margin:-4px 0 14px">${lines}</div>
     <div class="row2"><button class="ghost danger" id="eDel">Eliminar</button><button class="btn" id="eSave">Guardar</button></div>`);
   $("#eDel").onclick=()=>removeItem(id);
   $("#eSave").onclick=async()=>{
     const name=$("#eName").value.trim().toLowerCase()||it.name,q=$("#eQty").value.trim();
     let qty=null,unit=null;if(q){const p=parseInput("x "+q);if(p.qty!=null){qty=p.qty;unit=p.unit}}
-    try{await DB.updateItem(id,{name,qty,unit});closeSheet();render()}catch(e){toast("Error: "+e.message)}
+    const sec=$("#eSec").value;
+    try{await DB.updateItem(id,{name,qty,unit});
+      if(sec!==sectionOf(name)){await DB.setPrice(SEC_PREFIX+productKey(name),sec,"sec",Date.now());toast(`${cap(name)} → ${sec}. Lo recordaré`)}
+      closeSheet();render()}catch(e){toast("Error: "+e.message)}
   };
 }
 
